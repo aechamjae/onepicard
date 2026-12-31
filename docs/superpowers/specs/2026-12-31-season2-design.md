@@ -198,7 +198,7 @@ REACTIONS[id] = { mark, attr, name, icon, text }     // mark ← attr 방향
   attr: 'fire' | 'water' | 'ice' | 'bolt' | 'grass' | 'steel' | null,          // null은 coin만
   tier: 'main' | 'unique' | 'common' | 'token',
   faction: 'flame' | … | null,                                                // main·unique는 필수
-  onPlay, onDeath, onAllyDeath, effect,                                        // 시즌1과 같음
+  onPlay, onDeath, onAllyDeath, onTurnEnd, effect,                             // 시즌1과 같음
   ai: (me, foe) => uid | true | false,                                        // 전술 필수. 시즌1 TACTIC_AI의 자리
 }
 // cards.js — 해적단. 시즌1에서 deck을 뺀 것

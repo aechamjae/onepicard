@@ -380,3 +380,17 @@ test('events는 행동마다 비운다', () => {
   assert.deepEqual(s.events, []);
 });
 
+
+test('카드 효과는 갑판에서 표식을 읽을 수 있고, 읽은 뒤에 닿는다', () => {
+  const seen = [];
+  const { s, me, foe } = board(['t_grass'], ['t_grass', 't_grass']);
+  me[0].mark = 'fire';
+  foe[0].mark = 'water';
+  play(s, def('z_read', { type: 'tactic', attr: 'bolt', effect: (g) => {
+    seen.push(g.me.board[0].mark, ...g.foe.board.map((c) => c.mark));
+    g.foe.board.filter((c) => c.mark === 'water').forEach((c) => g.damageCrew(c.uid, 1));
+    seen.push(g.foe.board[0].mark);
+  } }));
+  assert.deepEqual(seen, ['fire', 'water', null, null]);
+  assert.deepEqual(reactions(s), ['shock']);
+});
