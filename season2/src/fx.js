@@ -3,6 +3,8 @@
 // - 빛·연기 입자는 미리 그려 둔 스프라이트를 찍기만 하고, 그림자 흐림(shadowBlur)은 쓰지 않는다(폰에서 느리다).
 // - 카드 DOM은 WAAPI(transform/opacity)로만 움직인다. 매 프레임 style을 바꾸거나 filter를 애니메이션하지 않는다.
 
+import { REACTIONS } from './attrs.js';
+
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -1588,3 +1590,102 @@ export function playRubberFx({ from, to, aEl, tEl, tension = 0, shakeEl: sh }) {
   const c = setup(from, to, aEl, tEl, sh);
   return run(c, aEl, timeScale('rubber'), () => rubber(c, tension));
 }
+
+// ── 반응과 시너지 ──
+
+const centerPage = (el) => { const r = pageRect(el); return { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 }; };
+
+// 카드 위에 이름을 크게 띄운다. 연출을 꺼도 이것은 나온다.
+function nameLabel(P, html, cls, ms) {
+  const el = document.createElement('div');
+  el.className = `react-label ${cls}`;
+  el.innerHTML = html;
+  const s = scroll();
+  document.body.append(el);
+  const w = el.offsetWidth / 2 + 6; // 화면 밖으로 잘리지 않게
+  el.style.left = `${clamp(P.x - s.x, w, Math.max(w, innerWidth - w))}px`;
+  el.style.top = `${clamp(P.y - s.y, 24, innerHeight - 24)}px`;
+  el.animate([
+    { opacity: 0, transform: 'translate(-50%,-50%) scale(.4)' },
+    { opacity: 1, transform: 'translate(-50%,-50%) scale(1.18)', offset: 0.22 },
+    { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.35 },
+    { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.75 },
+    { opacity: 0, transform: 'translate(-50%,-80%) scale(1)' },
+  ], { duration: ms, easing: 'ease-out', fill: 'both' });
+  setTimeout(() => el.remove(), ms);
+}
+
+// 지그재그 번개. P에서 Q로 번쩍인다.
+function zap(P, Q, ms = 260) {
+  const make = () => Array.from({ length: 9 }, (_, i) => {
+    const p = lerpPt(P, Q, i / 8);
+    const k = i % 8 ? 14 : 0;
+    return { x: p.x + rnd(-k, k), y: p.y + rnd(-k, k) };
+  });
+  let pts = make();
+  let n = 0;
+  phase(ms, (x, t) => {
+    if (++n % 4 === 0) pts = make();
+    x.globalCompositeOperation = 'lighter';
+    x.lineJoin = 'round';
+    for (const [w, c, a] of [[12, '120,170,255', 0.25], [5, '255,225,90', 0.7], [2, '255,255,255', 1]]) {
+      x.strokeStyle = `rgba(${c},${a * (1 - t)})`;
+      x.lineWidth = w;
+      x.beginPath();
+      pts.forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)));
+      x.stroke();
+    }
+  });
+}
+
+const REACT_FX = {
+  steam: (P) => spray(P, 22, { kind: 'smoke', speed: [40, 190], drag: 3, gy: -120, life: [0.45, 0.8], size: 14, size1: 38, color: '235,245,250', a0: 0.8 }),
+  melt: (P) => { flash(P, 90, '255,150,80', 0.3); spray(P, 20, { kind: 'dot', speed: [60, 240], drag: 1.5, gy: 700, life: [0.35, 0.6], size: [3, 6], color: ['150,220,255', '255,160,90'] }); },
+  blaze: (P) => { explosion(P, 0.6); spray(P, 12, { kind: 'leaf', speed: [80, 220], drag: 2, gy: -60, life: [0.35, 0.6], size: 7, color: '255,140,50' }); },
+  shock: (P, hits) => { flash(P, 80, '255,235,120', 0.25); hits.forEach((Q) => zap(P, Q)); spray(P, 14, { kind: 'spark', speed: [150, 420], drag: 3, life: [0.2, 0.4], size: 2, color: '255,235,130', add: true }); },
+  freeze: (P) => { shockwave(P, 70, '190,235,255', 0.4); spray(P, 18, { kind: 'shard', speed: [40, 200], drag: 4, life: [0.4, 0.7], size: [5, 10], color: '170,225,255' }); },
+  thunder: (P, hits) => { for (const Q of hits.length ? hits : [P]) { zap({ x: Q.x + rnd(-30, 30), y: Q.y - 190 }, Q, 300); flash(Q, 100, '255,240,160', 0.25); } },
+  discharge: (P) => { shockwave(P, 60, '255,225,110', 0.35); spray(P, 16, { kind: 'spark', speed: [80, 260], drag: 2, gy: 400, life: [0.3, 0.5], size: 2.4, color: ['255,225,110', '180,190,205'], add: true }); },
+  shatter: (P) => { shockwave(P, 80, '255,255,255', 0.3); spray(P, 24, { kind: 'shard', speed: [120, 380], drag: 2, gy: 500, life: [0.35, 0.65], size: [5, 11], color: ['190,230,250', '150,165,185'] }); },
+  harvest: (P) => spray(P, 20, { kind: 'leaf', speed: [60, 230], drag: 2, gy: -80, life: [0.4, 0.7], size: [6, 9], color: ['130,210,90', '245,215,110'] }),
+};
+
+// 반응 연출. fromEl은 반응이 터진 선원, toEls는 옆에서 맞은 선원들. 숫자를 바꿔도 될 때 resolve된다(0.5초 안쪽).
+export function playReactionFx(id, { fromEl, toEls = [], fx = true }) {
+  const r = REACTIONS[id];
+  if (!fromEl) return Promise.resolve();
+  const P = centerPage(fromEl);
+  nameLabel(P, `${r.icon} ${r.name}`, `r-${id}`, fx ? 760 : 520);
+  if (!fx) return pause(200);
+  ensure();
+  REACT_FX[id]?.(P, toEls.map(centerPage));
+  for (const el of toEls) hitReact(el, { x: 0, y: 1 }, 6);
+  return pause(440);
+}
+
+// 시너지 연출. 두 선원을 금빛 줄로 잇는다. 한쪽이 화면에 없으면 이름만 띄운다.
+export function playSynergyFx(aEl, bEl, name, { fx = true } = {}) {
+  const pts = [aEl, bEl].filter(Boolean).map(centerPage);
+  const s = scroll();
+  const M = pts.length ? lerpPt(pts[0], pts.at(-1), 0.5) : { x: innerWidth / 2 + s.x, y: innerHeight / 2 + s.y };
+  nameLabel(M, `🔗 ${name}`, 'synergy', fx ? 1050 : 620);
+  if (!fx) return pause(260);
+  ensure();
+  if (pts.length === 2) {
+    const [A, B] = pts;
+    const C = { x: M.x, y: M.y - 46 };
+    phase(700, (x, t) => {
+      x.globalCompositeOperation = 'lighter';
+      const reveal = clamp(t / 0.35, 0, 1);
+      const fade = t < 0.6 ? 1 : (1 - t) / 0.4;
+      ribbon(A, C, B, 14, '255,190,50', 0.35 * fade, 0, reveal);
+      ribbon(A, C, B, 5, '255,250,210', fade, 0, reveal);
+    });
+  }
+  for (const el of [aEl, bEl].filter(Boolean)) {
+    overlay(el, '255,215,90', 500, { a0: 0.6 });
+    spray(centerPage(el), 10, { kind: 'star', speed: [50, 190], drag: 2.5, life: [0.4, 0.8], size: [4, 8], color: '255,225,120', add: true });
+  }
+  return pause(720);
+}
+const pause = (ms) => new Promise((r) => setTimeout(r, ms)); // TIME 배율을 타지 않는 기다림

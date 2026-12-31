@@ -1,15 +1,17 @@
 // 화면 그리기, 연출, 입력 처리. 규칙 판단은 모두 engine.js에 맡긴다.
 import { CARDS, FACTIONS, KEYWORDS } from './cards.js';
-import { RULES, STUN, createGame, applyAction, canPlay, canUseSkill, legalAttackTargets, hasKeyword, targetable } from './engine.js';
+import { ATTRS, REACTIONS } from './attrs.js';
+import { SYNERGIES } from './synergies.js';
+import { RULES, STUN, reactionOf, createGame, applyAction, canPlay, canUseSkill, legalAttackTargets, hasKeyword, targetable } from './engine.js';
 import { aiNextAction } from './ai.js';
 import { mainsOf } from './deck.js';
 import { RECOMMENDED } from './decks.js';
 import { DIFFICULTIES } from './difficulty.js';
 import { openStats, recordResult } from './stats.js';
 import { cardCondition, skillCondition } from './conditions.js';
-import { playAttackFx, playRubberFx, hasAttackFx } from './fx.js';
+import { playAttackFx, playRubberFx, hasAttackFx, playReactionFx, playSynergyFx } from './fx.js';
 import { setupNotice } from './notice.js';
-import { $, sleep, cardEl, stunKey, inspectCard, fullList, toast, fxEnabled } from './ui-card.js';
+import { $, sleep, cardEl, stunKey, inspectCard, fullList, toast, fxEnabled, markHtml, tipHtml } from './ui-card.js';
 import { autoDraft } from './draft.js';
 import { loadSave, addWin, ownsMain, setDraft } from './save.js';
 import { openDecks } from './ui-build.js';
@@ -25,6 +27,7 @@ export let state = null;
 export let decks = []; // 이번 판의 덱 둘. state.players와 같은 순서
 let selected = null; // {kind:'hand', index} | {kind:'attacker', uid}
 let busy = false; // 연출 중이거나 AI 차례
+export const isBusy = () => busy;
 let session = 0; // 판마다 바뀐다. 홈으로 나가면 진행 중이던 연출과 AI 턴을 멈추는 데 쓴다.
 let difficulty = loadDifficulty();
 let mode = loadMode(); // 'ai' | 'duo'(친구와 한 폰에서 번갈아)
@@ -44,7 +47,7 @@ function loadMode() {
 // 공격 연출(해적단별 이펙트) 켬/끔. 끄면 모든 공격이 가볍게 돌진만 한다.
 let fxOn = fxEnabled();
 function renderFxBtn() {
-  $('fx-btn').textContent = fxOn ? '✨ 연출 켬' : '💤 연출 끔';
+  $('fx-btn').innerHTML = fxOn ? '<i>✨</i>연출 켬' : '<i>💤</i>연출 끔';
   $('fx-btn').setAttribute('aria-pressed', String(fxOn));
 }
 
@@ -124,6 +127,21 @@ function validTargets() {
   };
 }
 
+// 지금 고른 공격자나 적 대상 카드가 이 선원에게 닿으면 터질 반응. 리더 스킬은 닿지 않는다.
+function tipFor(crew) {
+  let defId = null;
+  if (selected?.kind === 'attacker') defId = state.players[ME].board.find((c) => c.uid === selected.uid)?.defId;
+  else if (selected?.kind === 'hand') defId = state.players[ME].hand[selected.index]?.defId;
+  return defId ? reactionOf(crew.mark, CARDS[defId].attr) : null;
+}
+
+// 이 손패를 내면 갑판의 짝과 시너지가 완성되는가
+function completesSynergy(defId) {
+  const me = state.players[ME];
+  const there = (id) => me.board.some((c) => c.defId === id);
+  return SYNERGIES.some((y) => !me.synergiesDone.includes(y.id) && ((y.a === defId && there(y.b)) || (y.b === defId && there(y.a))));
+}
+
 export function render(entered = new Set()) {
   const me = state.players[ME];
   const foe = state.players[FOE];
@@ -138,7 +156,7 @@ export function render(entered = new Set()) {
   const drawBoard = (boardEl, player, decorate) => {
     boardEl.innerHTML = '';
     for (const c of player.board) {
-      const el = cardEl(c, player.factionId);
+      const el = cardEl(c, player.factionId, { tip: targets.foeCrew.includes(c.uid) ? tipFor(c) : null });
       if (entered.has(c.uid)) el.classList.add('enter');
       decorate(el, c);
       boardEl.append(el);
@@ -164,7 +182,7 @@ export function render(entered = new Set()) {
   hand.innerHTML = '';
   let anyPlayable = false;
   me.hand.forEach((card, i) => {
-    const el = cardEl(card, me.factionId, { inHand: true, owner: me, foe });
+    const el = cardEl(card, me.factionId, { inHand: true, owner: me, foe, link: completesSynergy(card.defId) });
     const playable = myTurn && !canPlay(state, ME, i);
     anyPlayable ||= playable;
     el.classList.add(playable ? 'playable' : 'unaffordable');
@@ -189,6 +207,9 @@ export function render(entered = new Set()) {
   endBtn.disabled = !myTurn;
   endBtn.classList.toggle('nudge', myTurn && !anyPlayable && !anyReady && !!skillErr);
   $('hint').textContent = hintText(myTurn);
+  const about = myTurn ? aboutText() : '';
+  $('hint-card').hidden = !about;
+  $('hint-card').textContent = about;
 
   const log = $('log');
   log.innerHTML = state.log.map((l) => `<li>${l}</li>`).join('');
@@ -202,21 +223,27 @@ function hintText(myTurn) {
     const c = state.players[ME].board.find((c) => c.uid === selected.uid);
     return CARDS[c.defId].arm ? '🤸 팔을 뻗을 적 선원이나 적 배를 고르세요!' : '⚔ 공격할 적 선원이나 적 배를 고르세요.';
   }
+  if (selected?.kind === 'skill' || selected?.kind === 'hand') {
+    const kind = selectedTargetKind();
+    if (!kind) return '👆 한 번 더 누르면 내요.';
+    return kind === 'foeCrew' ? '🎯 대상 적 선원을 고르세요.' : '🎯 대상 아군 선원을 고르세요.';
+  }
+  return '카드를 내거나, 빛나는 선원을 눌러 공격하세요.';
+}
+
+// 고른 카드나 스킬의 설명
+function aboutText() {
   if (selected?.kind === 'skill') {
     const sk = skillOf(ME);
     const sc = skillCondition(state.players[ME], state.players[FOE]);
-    return `✨「${sk.name}」 ${sk.text}${sc ? ` · 👉 ${sc.long}` : ''} · ${sk.target === 'foeCrew' ? '🎯 대상 적 선원을 고르세요.' : '🎯 대상 아군 선원을 고르세요.'}`;
+    return `✨「${sk.name}」 ${sk.text}${sc ? ` 👉 ${sc.long}` : ''}`;
   }
-  if (selected?.kind === 'hand') {
-    const card = state.players[ME].hand[selected.index];
-    const d = CARDS[card.defId];
-    const kws = (d.keywords || []).map((k) => KEYWORDS[k].name).join('·');
-    const cond = cardCondition(state.players[ME], state.players[FOE], card);
-    const about = `「${d.name}」 ${[kws && `[${kws}]`, d.text].filter(Boolean).join(' ')}${cond ? ` · 👉 ${cond.long}` : ''}`;
-    if (!d.target) return `${about} · 한 번 더 누르면 낸다`;
-    return `${about} · ${d.target === 'foeCrew' ? '🎯 대상 적 선원을 고르세요.' : '🎯 대상 아군 선원을 고르세요.'}`;
-  }
-  return '카드를 내거나, 빛나는 선원을 눌러 공격하세요.';
+  if (selected?.kind !== 'hand') return '';
+  const card = state.players[ME].hand[selected.index];
+  const d = CARDS[card.defId];
+  const kws = (d.keywords || []).map((k) => KEYWORDS[k].name).join('·');
+  const cond = cardCondition(state.players[ME], state.players[FOE], card);
+  return [`${ATTRS[d.attr]?.icon ?? ''}「${d.name}」`, kws && `[${kws}]`, d.text, cond && `👉 ${cond.long || cond.short}`].filter(Boolean).join(' ');
 }
 
 // ── 연출 ──
@@ -374,6 +401,38 @@ function showChanges(el, b, c) {
   return 300 + notes.length * 160;
 }
 
+// 방금 생긴 표식·반응·시너지를 일어난 순서대로 보여 준다. 숫자는 아직 옛 화면 그대로다.
+async function playEvents(events, game) {
+  for (const e of events) {
+    if (game !== session) return;
+    if (e.type === 'mark') {
+      const el = crewEl(e.uid);
+      el?.querySelector('.mark')?.remove();
+      el?.querySelector('.art')?.insertAdjacentHTML('beforeend', markHtml(e.attr));
+    } else if (e.type === 'reaction') {
+      const el = crewEl(e.uid);
+      el?.querySelector('.mark')?.remove();
+      await playReactionFx(e.id, { fromEl: el, toEls: e.hits.map(crewEl).filter(Boolean), fx: fxOn });
+    } else if (e.type === 'synergy') {
+      const y = SYNERGIES.find((y) => y.id === e.id);
+      e.uids.forEach(showNewcomer);
+      await playSynergyFx(...e.uids.map(crewEl), y.name, { fx: fxOn });
+    }
+  }
+}
+
+// 방금 낸 선원은 옛 화면에 없다. 시너지 줄을 이을 수 있게 먼저 갑판에 올려 보여 준다.
+function showNewcomer(uid) {
+  if (crewEl(uid)) return;
+  const pi = state.players.findIndex((p) => p.board.some((c) => c.uid === uid));
+  if (pi < 0) return;
+  const el = cardEl(state.players[pi].board.find((c) => c.uid === uid), state.players[pi].factionId);
+  el.classList.add('enter');
+  $(pi === ME ? 'my-board' : 'foe-board').append(el);
+  shown.add(uid);
+}
+const shown = new Set();
+
 // 한 행동을 연출과 함께 실행한다. 성공하면 true.
 async function perform(action) {
   const game = session;
@@ -401,10 +460,13 @@ async function perform(action) {
     return false;
   }
   if (state.winner !== null) settle();
+  shown.clear();
+  await playEvents(state.events, game);
+  if (game !== session) return false;
   await showAftermath(before);
   if (game !== session) return false;
   const entered = new Set();
-  state.players.forEach((p) => p.board.forEach((c) => { if (!before.crews.has(c.uid)) entered.add(c.uid); }));
+  state.players.forEach((p) => p.board.forEach((c) => { if (!before.crews.has(c.uid) && !shown.has(c.uid)) entered.add(c.uid); }));
   render(entered);
   if (state.winner !== null) showGameOver();
   return true;
@@ -442,6 +504,12 @@ function preselect(uid) {
   document.querySelectorAll('.card.selected').forEach((el) => el.classList.remove('selected'));
   selected = { kind: 'attacker', uid };
   crewEl(uid)?.classList.add('selected');
+  document.querySelectorAll('.re-tip').forEach((el) => el.remove());
+  const legal = legalAttackTargets(state, ME, state.players[ME].board.find((c) => c.uid === uid));
+  for (const c of state.players[FOE].board) {
+    const tip = legal.includes(c.uid) && tipFor(c);
+    if (tip) crewEl(c.uid)?.insertAdjacentHTML('beforeend', tipHtml(tip));
+  }
 }
 
 function onHand(i) {
@@ -788,6 +856,7 @@ function quitToHome() {
   $('quit').hidden = true;
   $('inspect').hidden = true;
   $('log-ov').hidden = true;
+  $('react-ov').hidden = true;
   $('deck-ov').hidden = true;
   showStart();
 }
@@ -1013,6 +1082,12 @@ $('quit-no').onclick = () => { $('quit').hidden = true; };
 $('quit').onclick = (e) => { if (e.target.id === 'quit') $('quit').hidden = true; };
 $('rules-btn').onclick = () => { $('rules').hidden = false; };
 $('rules-btn2').onclick = () => { $('rules').hidden = false; };
+$('react-table').innerHTML = Object.values(REACTIONS).map((r) => `<div class="react-row">
+  <span class="react-dir"><span class="mark a-${r.mark}">${ATTRS[r.mark].icon} 묻음</span> ← <span class="attr-dot a-${r.attr}" title="${ATTRS[r.attr].name} 속성">${ATTRS[r.attr].icon}</span></span>
+  <b>${r.icon} ${r.name}</b><span>${r.text}</span></div>`).join('');
+$('react-btn').onclick = () => { $('react-ov').hidden = false; };
+$('react-close').onclick = () => { $('react-ov').hidden = true; };
+$('react-ov').onclick = (e) => { if (e.target.id === 'react-ov') $('react-ov').hidden = true; };
 $('log-btn').onclick = () => { $('log-ov').hidden = false; $('log').scrollTop = $('log').scrollHeight; };
 $('deck-btn').onclick = openDeck;
 $('fx-btn').onclick = () => {

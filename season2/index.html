@@ -31,14 +31,16 @@
       <section id="foe-hud" class="hud foe" aria-label="상대 배"></section>
       <div class="controls">
         <p id="hint"></p>
+        <p id="hint-card" hidden></p>
         <button id="skill-btn" class="skill-btn"></button>
         <button id="end-btn">⚓ 턴 종료</button>
         <div class="mini-btns">
-          <button id="deck-btn" class="ghost">🃏 내 덱</button>
-          <button id="log-btn" class="ghost">📜 일지</button>
-          <button id="fx-btn" class="ghost" aria-pressed="true" title="공격 연출 켜기/끄기">✨ 연출 켬</button>
-          <button id="rules-btn2" class="ghost">규칙</button>
-          <button id="home-btn" class="ghost">🏠 홈</button>
+          <button id="react-btn" class="ghost"><i>⚗️</i>반응표</button>
+          <button id="deck-btn" class="ghost"><i>🃏</i>내 덱</button>
+          <button id="log-btn" class="ghost"><i>📜</i>일지</button>
+          <button id="fx-btn" class="ghost" aria-pressed="true" title="공격 연출 켜기/끄기"><i>✨</i><span>연출 켬</span></button>
+          <button id="rules-btn2" class="ghost"><i>📖</i>규칙</button>
+          <button id="home-btn" class="ghost"><i>🏠</i>홈</button>
         </div>
       </div>
       <section id="my-hud" class="hud me" aria-label="내 배"></section>
@@ -47,6 +49,14 @@
     <section id="my-board" class="deck-board me" aria-label="내 선원"></section>
     <section id="hand" aria-label="손패"></section>
   </main>
+
+  <div id="react-ov" class="overlay" hidden>
+    <div class="panel wide-panel react-panel">
+      <div class="bar-head"><h2 class="bar-title">⚗️ 반응표</h2><button id="react-close" class="ghost">닫기</button></div>
+      <p class="sub">적에게 <b>묻은 표식</b>에 <b>다른 속성이 닿으면</b> 터져요. 순서가 반대면 터지지 않아요.</p>
+      <div id="react-table"></div>
+    </div>
+  </div>
 
   <div id="log-ov" class="overlay" hidden>
     <div class="panel log-panel">

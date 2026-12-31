@@ -30,11 +30,11 @@ for (const f of Object.keys(FACTIONS)) {
   // 첫 메인마다 시너지가 없으면 그 해적단의 첫 고유 선원과 짝지어 준다.
   'ui.js': `
 import { CARDS as C } from './cards.js';
-import { SYNERGIES } from './synergies.js';
+import { SYNERGIES as Y } from './synergies.js';
 for (const main of Object.keys(C).filter((id) => C[id].tier === 'main' && !id.startsWith('x_'))) {
-  if (SYNERGIES.some((y) => y.a === main || y.b === main)) continue;
+  if (Y.some((y) => y.a === main || y.b === main)) continue;
   const b = Object.keys(C).find((id) => C[id].tier === 'unique' && C[id].type === 'crew' && C[id].faction === C[main].faction);
-  SYNERGIES.push({ id: 'x_' + main, a: main, b, name: '시험 시너지', text: '내 배의 선체를 2 회복한다.', effect: (g) => g.healShip(2) });
+  Y.push({ id: 'x_' + main, a: main, b, name: '시험 시너지', text: '내 배의 선체를 2 회복한다.', effect: (g) => g.healShip(2) });
 }`,
 };
 
