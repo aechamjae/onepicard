@@ -6,6 +6,17 @@ import { cardCondition } from './conditions.js';
 export const $ = (id) => document.getElementById(id);
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// 받침에 맞는 조사. 예: josa('제프', '을', '를') → '제프를'
+export function josa(word, withFinal, without) {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  return word + (code >= 0 && code < 11172 && code % 28 ? withFinal : without);
+}
+
+// 연출 켬/끔. 끄면 공격·반응·뽑기 연출이 모두 짧아진다.
+export function fxEnabled() {
+  try { return localStorage.getItem('s2:fx') !== 'off'; } catch { return true; }
+}
+
 // 메인까지 넣은 { defId: 장수 }
 export const fullList = (deck) => ({ [deck.main]: 1, ...deck.cards });
 

@@ -107,6 +107,51 @@
     </div>
   </div>
 
+  <div id="gacha" class="overlay full" hidden>
+    <div class="panel wide-panel">
+      <div class="bar-head">
+        <button id="gacha-close" class="ghost">← 닫기</button>
+        <div id="gacha-tabs" class="gacha-tabs" role="tablist" aria-label="해적단"></div>
+        <span id="gacha-tickets" class="ticket-chip" title="뽑기권"></span>
+        <button id="coupon-btn" class="ghost">🏷️ 쿠폰</button>
+      </div>
+      <h2 id="gacha-name" class="bar-title"></h2>
+      <div id="gacha-cards" class="gacha-cards"></div>
+      <div class="gacha-foot">
+        <button id="gacha-draw"></button>
+        <p id="gacha-note" class="sub"></p>
+      </div>
+    </div>
+    <!-- 보물 상자가 열리며 카드가 뒤집힌다 -->
+    <div id="gacha-show" class="gacha-show" hidden>
+      <div class="chest" aria-hidden="true"><i class="lid"></i><i class="box"></i><i class="ray"></i></div>
+      <div class="flip"><div id="gacha-card" class="flip-front"></div><div class="flip-back">⚓</div></div>
+      <p id="gacha-got" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div id="coupon" class="overlay" hidden>
+    <div class="panel">
+      <h2 class="title">🏷️ 쿠폰</h2>
+      <form id="coupon-form">
+        <input id="coupon-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="쿠폰 코드" aria-label="쿠폰 코드">
+        <button id="coupon-ok">확인</button>
+      </form>
+      <p id="coupon-msg" role="status"></p>
+      <div class="quit-btns">
+        <button id="coupon-reset" class="ghost">🗑️ 수집 초기화</button>
+        <button id="coupon-close" class="ghost">닫기</button>
+      </div>
+      <div id="coupon-ask" hidden>
+        <p>모은 메인과 뽑기권이 모두 사라져요. 짠 덱은 남아요. 초기화할까요?</p>
+        <div class="quit-btns">
+          <button id="coupon-reset-yes">초기화</button>
+          <button id="coupon-reset-no" class="ghost">취소</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 2인 모드: 턴이 바뀔 때 상대 손패가 보이지 않게 화면을 가린다 -->
   <div id="handoff" class="overlay handoff" hidden>
     <div class="panel">
@@ -134,6 +179,7 @@
       <div id="gameover-emoji" class="big-emoji"></div>
       <h2 id="gameover-title" class="title"></h2>
       <p id="gameover-text" class="sub"></p>
+      <p id="gameover-reward" hidden></p>
       <button id="restart-btn">다시 출항</button>
     </div>
   </div>

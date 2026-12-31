@@ -20,6 +20,20 @@ const server = createServer(async (req, res) => {
   } catch { res.writeHead(404); res.end(); }
 });
 
+// 카드 세션의 카드가 덜 찼을 때도 확인할 수 있게, 메인이 5종보다 적은 해적단은 시험용 메인으로, 시너지가 없으면 시험용 시너지로 채운다.
+const PAD = {
+  'cards.js': `
+for (const f of Object.keys(FACTIONS)) {
+  const mains = Object.keys(CARDS).filter((id) => CARDS[id].tier === 'main' && CARDS[id].faction === f);
+  for (let n = mains.length + 1; n <= 5; n++) CARDS['x_' + f + n] = { ...CARDS[mains[0]], name: '시험 메인 ' + n, onPlay: undefined, onTurnEnd: undefined };
+}`,
+  'synergies.js': `
+if (!SYNERGIES.length) SYNERGIES.push(
+  { id: 'x_inferno', a: 'inferno', b: 'flambe', name: '주방의 스승과 제자', text: '무작위 적 선원에게 2 피해.', effect: (g) => { const t = g.randomFoeCrew(); if (t) g.damageCrew(t.uid, 2); } },
+  { id: 'x_common', a: 'veteran', b: 'carpenter', name: '갑판의 터줏대감', text: '내 배의 선체를 2 회복한다.', effect: (g) => g.healShip(2) },
+);`,
+};
+
 export const PHONE = { width: 844, height: 390 };
 export const SMALL = { width: 667, height: 375 };
 
@@ -44,6 +58,12 @@ export async function run(name, body) {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2 });
     ctx.setDefaultTimeout(6000);
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+    for (const [file, extra] of Object.entries(PAD)) {
+      await ctx.route(new RegExp(`/season2/src/${file.replace('.', '\\.')}`), async (r) => {
+        const res = await r.fetch();
+        await r.fulfill({ response: res, body: `${await res.text()}\n${extra}` });
+      });
+    }
     const page = await ctx.newPage();
     page.on('console', (m) => { if (m.type() === 'error') fails.push(`콘솔 오류: ${m.text()}`); });
     page.on('pageerror', (e) => fails.push(`페이지 오류: ${e.message}`));
@@ -59,6 +79,22 @@ export async function run(name, body) {
       await mkdir(process.env.SHOTS, { recursive: true });
       await page.screenshot({ path: join(process.env.SHOTS, `${file}.png`) });
     };
+    // 계속 움직이는 버튼(반짝임 등)은 멈출 때까지 기다리지 않고 바로 누른다
+    page.tap = (sel) => page.$eval(sel, (el) => el.click());
+    page.save = () => page.evaluate(async () => (await import('./src/save.js')).loadSave());
+    // 바로 대전을 연다. set(ui, engine)으로 판을 고친 뒤 다시 그린다. set은 브라우저 안에서 돈다.
+    page.battle = (set, { faction = 'flame', foe = 'clock', first = true, arg } = {}) => page.evaluate(async ([src, faction, foe, first, arg]) => {
+      const ui = await import(`./${document.querySelector('script[type=module]').getAttribute('src')}`);
+      const engine = await import('./src/engine.js');
+      const { RECOMMENDED } = await import('./src/decks.js');
+      const { mainsOf } = await import('./src/deck.js');
+      const deck = (f) => ({ faction: f, main: mainsOf(f)[0], cards: RECOMMENDED[mainsOf(f)[0]].cards });
+      document.querySelectorAll('#order-list button')[first ? 1 : 2].click();
+      ui.startGame({ myDeck: deck(faction), foeDeck: deck(foe) });
+      const [me, them] = first ? ui.state.players : [...ui.state.players].reverse();
+      eval(`(${src})`)({ ui, engine, s: ui.state, me, foe: them, arg });
+      ui.render();
+    }, [String(set ?? (() => {})), faction, foe, first, arg]);
     // 화면 밖으로 넘친 폭(없으면 0)
     page.overflowX = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     // 보이는 버튼 중 40px보다 작거나 가운데가 다른 것에 가린 것들

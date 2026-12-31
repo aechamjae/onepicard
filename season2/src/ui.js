@@ -9,7 +9,9 @@ import { openStats, recordResult } from './stats.js';
 import { cardCondition, skillCondition } from './conditions.js';
 import { playAttackFx, playRubberFx, hasAttackFx } from './fx.js';
 import { setupNotice } from './notice.js';
-import { $, sleep, cardEl, stunKey, inspectCard, fullList, toast } from './ui-card.js';
+import { $, sleep, cardEl, stunKey, inspectCard, fullList, toast, fxEnabled } from './ui-card.js';
+import { loadSave, addWin } from './save.js';
+import { openGacha, canDrawFree, anyFree } from './ui-gacha.js';
 
 // 화면 아래쪽(나)과 위쪽(상대)에 놓일 플레이어. 친구 모드에서는 턴마다 뒤바뀐다.
 let ME = 0;
@@ -37,7 +39,7 @@ function loadMode() {
   return 'ai';
 }
 // 공격 연출(해적단별 이펙트) 켬/끔. 끄면 모든 공격이 가볍게 돌진만 한다.
-let fxOn = (() => { try { return localStorage.getItem('s2:fx') !== 'off'; } catch { return true; } })();
+let fxOn = fxEnabled();
 function renderFxBtn() {
   $('fx-btn').textContent = fxOn ? '✨ 연출 켬' : '💤 연출 끔';
   $('fx-btn').setAttribute('aria-pressed', String(fxOn));
@@ -119,7 +121,7 @@ function validTargets() {
   };
 }
 
-function render(entered = new Set()) {
+export function render(entered = new Set()) {
   const me = state.players[ME];
   const foe = state.players[FOE];
   const myTurn = isMyTurn();
@@ -395,6 +397,7 @@ async function perform(action) {
     render();
     return false;
   }
+  if (state.winner !== null) settle();
   await showAftermath(before);
   if (game !== session) return false;
   const entered = new Set();
@@ -716,6 +719,15 @@ function showStart() {
     <span><div class="fname">무작위</div><div class="fdesc">해적단 하나를 골라 줘요.</div></span>`;
   dice.onclick = () => pickFaction('random');
   list.append(dice);
+  const gacha = document.createElement('button');
+  gacha.id = 'gacha-btn';
+  gacha.className = 'faction f-gacha';
+  gacha.innerHTML = `<span class="emblem">🎁</span><span><b>메인 뽑기</b><small>${anyFree() ? '무료 뽑기 있음' : `뽑기권 ${loadSave().tickets}장`}</small></span>`;
+  gacha.onclick = () => {
+    const ids = Object.keys(FACTIONS);
+    openGacha(ids.find(canDrawFree) ?? ids[0], { onClose: showStart });
+  };
+  list.append(gacha);
   for (const [id, f] of Object.entries(FACTIONS)) {
     const b = document.createElement('button');
     b.className = `faction f-${id}`;
@@ -802,19 +814,29 @@ function goLandscape() {
     .catch(() => {});
 }
 
+// 승패가 정해지는 순간 한 번만 전적과 뽑기권을 저장한다. 튜토리얼과 친구 모드는 남기지 않는다.
+function settle() {
+  if (state.settled || isDuo() || state.tutorial) return;
+  state.settled = true;
+  const won = state.winner === ME;
+  recordResult(difficulty, state.players[ME].factionId, state.players[FOE].factionId, won);
+  if (!won) return;
+  const before = loadSave();
+  const after = addWin(before);
+  state.reward = after === before ? '메인 카드를 모두 모았어요!' : `🎟️ 뽑기권 +1 (모두 ${after.tickets}장)`;
+}
+
 function showGameOver() {
   const won = isDuo() || state.winner === ME;
   if (tutorialOn) endTutorial();
-  if (!isDuo() && !state.recorded && !state.tutorial) {
-    state.recorded = true;
-    recordResult(difficulty, state.players[ME].factionId, state.players[FOE].factionId, state.winner === ME);
-  }
   const winner = state.players[state.winner];
   $('gameover-emoji').textContent = won ? '🏆' : '🌊';
   $('gameover-title').textContent = isDuo() ? `${winner.name} 승리!` : won ? '승리!' : '패배...';
   $('gameover-text').textContent = winner.treasure >= RULES.treasureToWin
     ? `${label(state.winner)}이(가) 보물 ${RULES.treasureToWin}개를 모두 털었습니다.`
     : `${label(1 - state.winner)}의 배가 침몰했습니다.`;
+  $('gameover-reward').hidden = !state.reward;
+  $('gameover-reward').textContent = state.reward || '';
   const game = session;
   setTimeout(() => { if (game === session) $('gameover').hidden = false; }, 700);
 }
