@@ -51,8 +51,8 @@ export function cardCondition(me, foe, card) {
     case 'icicle': {
       const n = list.filter((c) => c.frozen).length;
       return n
-        ? { tone: 'ok', short: `❄ 언 적 ${n}`, long: `얼어붙은 적 ${n}명 중 하나를 고르면 3 피해, 아니면 1 피해.` }
-        : { tone: 'info', short: '❄ 언 적 없음', long: '얼어붙은 적이 없어 지금은 1 피해만 줘요.' };
+        ? { tone: 'ok', short: `❄ 언 적 ${n}`, long: `얼어붙은 적 ${n}명 중 하나를 고르면 4 피해, 아니면 2 피해.` }
+        : { tone: 'info', short: '❄ 언 적 없음', long: '얼어붙은 적이 없어 지금은 2 피해만 줘요.' };
     }
     default:
       return null;
