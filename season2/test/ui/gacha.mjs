@@ -71,7 +71,7 @@ run('뽑기와 쿠폰', async ({ open, check, eq }) => {
 
   // 승리 보상
   const winner = ({ engine, me, foe }) => {
-    const c = engine.makeCrew('veteran'); c.canAttack = true; me.board = [c]; foe.board = []; foe.hull = 1;
+    const c = engine.makeCrew('t_fire'); c.canAttack = true; me.board = [c]; foe.board = []; foe.hull = 1;
   };
   const strike = async (g) => { await g.click('#my-board .card'); await g.click('#foe-hud'); };
   const g = await open();
@@ -92,7 +92,7 @@ run('뽑기와 쿠폰', async ({ open, check, eq }) => {
   eq('승리 직후 새로 열어도 보상은 남는다', (await g.save()).tickets, 2);
 
   await g.battle(({ me }) => { me.hull = 1; me.deck = []; me.fatigue = 5; me.hand = []; });
-  await g.evaluate(async () => { const e = await import('./src/engine.js'); const ui = await import(`./${document.querySelector('script[type=module]').getAttribute('src')}`); ui.state.players[1].board = [Object.assign(e.makeCrew('veteran'), { canAttack: true })]; ui.render(); });
+  await g.evaluate(async () => { const e = await import('./src/engine.js'); const ui = await import(`./${document.querySelector('script[type=module]').getAttribute('src')}`); ui.state.players[1].board = [Object.assign(e.makeCrew('t_fire'), { canAttack: true })]; ui.render(); });
   await g.tap('#end-btn');
   await g.waitForSelector('#gameover', { state: 'visible', timeout: 15000 });
   check('패배', (await g.innerText('#gameover-title')).includes('패배'));

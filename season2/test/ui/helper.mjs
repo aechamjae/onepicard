@@ -27,11 +27,15 @@ for (const f of Object.keys(FACTIONS)) {
   const mains = Object.keys(CARDS).filter((id) => CARDS[id].tier === 'main' && CARDS[id].faction === f);
   for (let n = mains.length + 1; n <= 5; n++) CARDS['x_' + f + n] = { ...CARDS[mains[0]], name: '시험 메인 ' + n, onPlay: undefined, onTurnEnd: undefined };
 }`,
-  'synergies.js': `
-if (!SYNERGIES.length) SYNERGIES.push(
-  { id: 'x_inferno', a: 'inferno', b: 'flambe', name: '주방의 스승과 제자', text: '무작위 적 선원에게 2 피해.', effect: (g) => { const t = g.randomFoeCrew(); if (t) g.damageCrew(t.uid, 2); } },
-  { id: 'x_common', a: 'veteran', b: 'carpenter', name: '갑판의 터줏대감', text: '내 배의 선체를 2 회복한다.', effect: (g) => g.healShip(2) },
-);`,
+  // 첫 메인마다 시너지가 없으면 그 해적단의 첫 고유 선원과 짝지어 준다.
+  'ui.js': `
+import { CARDS as C } from './cards.js';
+import { SYNERGIES } from './synergies.js';
+for (const main of Object.keys(C).filter((id) => C[id].tier === 'main' && !id.startsWith('x_'))) {
+  if (SYNERGIES.some((y) => y.a === main || y.b === main)) continue;
+  const b = Object.keys(C).find((id) => C[id].tier === 'unique' && C[id].type === 'crew' && C[id].faction === C[main].faction);
+  SYNERGIES.push({ id: 'x_' + main, a: main, b, name: '시험 시너지', text: '내 배의 선체를 2 회복한다.', effect: (g) => g.healShip(2) });
+}`,
 };
 
 export const PHONE = { width: 844, height: 390 };
@@ -86,13 +90,14 @@ export async function run(name, body) {
     page.battle = (set, { faction = 'flame', foe = 'clock', first = true, arg } = {}) => page.evaluate(async ([src, faction, foe, first, arg]) => {
       const ui = await import(`./${document.querySelector('script[type=module]').getAttribute('src')}`);
       const engine = await import('./src/engine.js');
+      const T = await import('./test/helpers.js'); // 시험용 카드 t_fire(1비용 2/10) … z_steel(0비용 1 피해), T.def로 더 만든다
       const { RECOMMENDED } = await import('./src/decks.js');
       const { mainsOf } = await import('./src/deck.js');
       const deck = (f) => ({ faction: f, main: mainsOf(f)[0], cards: RECOMMENDED[mainsOf(f)[0]].cards });
       document.querySelectorAll('#order-list button')[first ? 1 : 2].click();
       ui.startGame({ myDeck: deck(faction), foeDeck: deck(foe) });
       const [me, them] = first ? ui.state.players : [...ui.state.players].reverse();
-      eval(`(${src})`)({ ui, engine, s: ui.state, me, foe: them, arg });
+      eval(`(${src})`)({ ui, engine, T, s: ui.state, me, foe: them, arg });
       ui.render();
     }, [String(set ?? (() => {})), faction, foe, first, arg]);
     // 화면 밖으로 넘친 폭(없으면 0)

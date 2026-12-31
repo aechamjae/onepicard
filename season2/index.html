@@ -107,6 +107,69 @@
     </div>
   </div>
 
+  <div id="decks" class="overlay full" hidden>
+    <div class="panel wide-panel">
+      <div class="bar-head">
+        <button id="decks-back" class="ghost">← 뒤로</button>
+        <h2 id="decks-title" class="bar-title"></h2>
+        <button id="decks-gacha" class="ghost"></button>
+      </div>
+      <div id="decks-list" class="decks-list"></div>
+      <h3 id="decks-rec-title" class="bar-title" hidden>추천 덱 <small>아직 없는 메인도 쓸 수 있어요</small></h3>
+      <div id="decks-rec" class="decks-list"></div>
+    </div>
+  </div>
+
+  <div id="build" class="overlay full" hidden>
+    <div class="panel wide-panel build-panel">
+      <div class="bar-head">
+        <button id="build-back" class="ghost" aria-label="뒤로">←</button>
+        <input id="build-name" type="text" maxlength="14" autocomplete="off" aria-label="덱 이름">
+        <b id="build-count" class="build-count"></b>
+        <button id="build-fill" class="ghost">🪄 추천 채우기</button>
+        <button id="build-save">💾 저장</button>
+      </div>
+      <div class="build-body">
+        <div class="build-left">
+          <div class="build-filter">
+            <div id="build-attrs" class="build-attrs" role="group" aria-label="속성 거르기"></div>
+            <select id="build-cost" aria-label="비용 거르기">
+              <option value="all">비용 전체</option>
+              <option value="1">비용 1</option><option value="2">비용 2</option><option value="3">비용 3</option>
+              <option value="4">비용 4</option><option value="5">비용 5</option><option value="6">비용 6</option>
+              <option value="7">비용 7+</option>
+            </select>
+          </div>
+          <div id="build-pool" class="build-pool"></div>
+        </div>
+        <div class="build-right">
+          <button id="build-main" class="row-card main-row"></button>
+          <div id="build-curve" class="curve" role="img" aria-label="비용 그래프"></div>
+          <div class="build-tabs" role="tablist">
+            <button id="build-tab-list" role="tab"></button>
+            <button id="build-tab-info" role="tab"></button>
+          </div>
+          <div id="build-list" class="build-scroll"></div>
+          <div id="build-info" class="build-scroll" hidden>
+            <div id="build-reactions" class="re-list"></div>
+            <div id="build-synergies" class="syn-list"></div>
+          </div>
+        </div>
+      </div>
+      <div id="build-leave" class="overlay" hidden>
+        <div class="panel">
+          <h2 class="title">저장할까요?</h2>
+          <p class="sub">고친 내용이 아직 저장되지 않았어요.</p>
+          <div class="quit-btns">
+            <button id="leave-save">저장하고 나가기</button>
+            <button id="leave-drop" class="ghost">그냥 나가기</button>
+            <button id="leave-stay" class="ghost">계속 고치기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="gacha" class="overlay full" hidden>
     <div class="panel wide-panel">
       <div class="bar-head">

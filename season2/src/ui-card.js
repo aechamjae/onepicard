@@ -1,5 +1,6 @@
 // 카드 그림과 자세히 보기. 대전·덱 짜기·드래프트·뽑기 화면이 함께 쓴다.
 import { CARDS, KEYWORDS } from './cards.js';
+import { ATTRS } from './attrs.js';
 import { RULES, STUN, costOf } from './engine.js';
 import { cardCondition } from './conditions.js';
 
@@ -15,6 +16,27 @@ export function josa(word, withFinal, without) {
 // 연출 켬/끔. 끄면 공격·반응·뽑기 연출이 모두 짧아진다.
 export function fxEnabled() {
   try { return localStorage.getItem('s2:fx') !== 'off'; } catch { return true; }
+}
+
+// 짧게 누르면 onTap, 길게(또는 오른쪽 버튼으로) 누르면 onHold. 스크롤로 바뀌면 둘 다 하지 않는다.
+export function holdable(el, onTap, onHold) {
+  let timer = null;
+  let held = false;
+  let at = null;
+  const stop = () => { clearTimeout(timer); timer = null; };
+  el.addEventListener('pointerdown', (e) => {
+    held = false;
+    at = { x: e.clientX, y: e.clientY };
+    stop();
+    timer = setTimeout(() => { held = true; timer = null; onHold(); }, 450);
+  });
+  el.addEventListener('pointermove', (e) => { if (timer && Math.hypot(e.clientX - at.x, e.clientY - at.y) > 10) stop(); });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(type, stop);
+  el.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!held) { stop(); held = true; onHold(); } });
+  el.addEventListener('click', (e) => {
+    if (held) { held = false; e.preventDefault(); return; }
+    onTap();
+  });
 }
 
 // 메인까지 넣은 { defId: 장수 }
@@ -79,6 +101,7 @@ export function cardEl(card, factionId, { inHand = false, showText = inHand, own
     ${isCrew ? `<div class="gem atk${tension ? ' boost' : ''}">${atk}</div>
       <div class="gem hp${card.maxHp && hp < card.maxHp ? ' hurt' : ''}">${hp}</div>` : ''}
     ${tension ? `<div class="tension">탄력+${tension}</div>` : ''}
+    ${ATTRS[d.attr] ? `<div class="attr a-${d.attr}" title="${ATTRS[d.attr].name} 속성">${ATTRS[d.attr].icon}</div>` : ''}
     ${statusIcons(card)}
     ${stunKey(card) ? `<div class="stun-tag" title="${stunOf(card).name}: 공격할 수 없다">${stunOf(card).icon} ${stunOf(card).name}</div>` : ''}`;
   if (card.revived) el.classList.add('revived');

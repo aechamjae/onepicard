@@ -10,7 +10,8 @@ import { cardCondition, skillCondition } from './conditions.js';
 import { playAttackFx, playRubberFx, hasAttackFx } from './fx.js';
 import { setupNotice } from './notice.js';
 import { $, sleep, cardEl, stunKey, inspectCard, fullList, toast, fxEnabled } from './ui-card.js';
-import { loadSave, addWin } from './save.js';
+import { loadSave, addWin, ownsMain } from './save.js';
+import { openDecks } from './ui-build.js';
 import { openGacha, canDrawFree, anyFree } from './ui-gacha.js';
 
 // 화면 아래쪽(나)과 위쪽(상대)에 놓일 플레이어. 친구 모드에서는 턴마다 뒤바뀐다.
@@ -696,7 +697,16 @@ function pickFaction(id) {
 
 // 해적단을 고른 사람이 덱을 정한다. 정해지면 onDone(deck).
 function chooseDeck(faction, onDone) {
-  onDone(recommendedDeck(faction));
+  if (play === 'draft') { onDone(recommendedDeck(faction)); return; }
+  const decks = () => openDecks(faction, {
+    onPlay: onDone, onBack: showStart, allowRecommended: isDuo(),
+    who: isDuo() ? (firstDeck ? '2P' : '1P') : '',
+    playLabel: twoPicks() && !firstDeck ? '✔ 이 덱으로' : '⚔️ 대전',
+  });
+  // 처음 고른 해적단이면 무료 뽑기부터 한다.
+  const save = loadSave();
+  if (!isDuo() && canDrawFree(faction) && !mainsOf(faction).some((id) => ownsMain(save, id))) openGacha(faction, { onClose: decks });
+  else decks();
 }
 
 function onDeck(deck) {
