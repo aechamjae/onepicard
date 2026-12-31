@@ -1,7 +1,7 @@
 // AI: 낼 수 있는 카드를 비싼 것부터 내고, 리더 스킬을 쓰고, 공격은 후보마다 미리 쳐 보고 레이스·갑판을 평가해 고른다.
 // 난이도가 낮을수록 정해진 확률로 아무 행동이나 골라 실수한다.
 import { CARDS, FACTIONS, value, dmg, strongest } from './cards.js';
-import { RULES, applyAction, canPlay, canUseSkill, costOf, legalAttackTargets, hasKeyword, targetable, hasRoom } from './engine.js';
+import { RULES, applyAction, canPlay, canUseSkill, costOf, legalAttackTargets, hasKeyword, targetable, hasRoom, reactionOf } from './engine.js';
 
 export const AI_LEVELS = {
   easy: { mistake: 0.55 },
@@ -120,6 +120,8 @@ function playOptions(s, firstOnly = false) {
 
 const choosePlay = (s) => playOptions(s, true)[0] || null;
 
+const SHIP_VALUE = 3; // 배를 한 번 치는 이득(선체 피해 + 보물)을 선원 능력치로 어림한 값
+
 const doomed = (c) => c.burning && c.hp <= RULES.burnDamage && !c.shield && !(hasKeyword(c, 'ghost') && !c.revived);
 
 // 선원들이 배를 때리기만 하면 몇 턴 뒤에 이기는지(선체·보물 중 빠른 쪽).
@@ -129,6 +131,37 @@ function raceTurns(attacker, victim) {
   const power = crews.reduce((n, c) => n + c.atk + (c.tension || 0), 0);
   const loot = crews.reduce((n, c) => n + 1 + (hasKeyword(c, 'plunder') ? 1 : 0), 0);
   return Math.min(Math.ceil(victim.hull / power), Math.ceil((RULES.treasureToWin - attacker.treasure) / loot));
+}
+
+// attr이 mark 표식이 있는 적 d에게 닿을 때 얻는 이득(대략 공격력·체력 1점이 1). 융해의 추가 피해는 처치 계산에서 따로 본다.
+function reactionGain(me, foe, d, mark, attr) {
+  const hit = (n) => (c) => Math.min(c.hp, dmg(n, c)) + (dmg(n, c) >= c.hp ? c.atk : 0);
+  const sum = (list, n) => list.map(hit(n)).reduce((a, b) => a + b, 0);
+  switch (reactionOf(mark, attr)) {
+    case 'melt': return RULES.meltDamage;
+    case 'shock': {
+      const i = foe.board.indexOf(d);
+      return sum([foe.board[i - 1], foe.board[i + 1]].filter(Boolean), RULES.shockDamage);
+    }
+    case 'thunder': {
+      const others = foe.board.filter((c) => c !== d);
+      return others.length ? sum(others, RULES.thunderDamage) / others.length : 0;
+    }
+    case 'blaze': return d.burning ? 0 : RULES.burnDamage;
+    case 'freeze': return d.frozen ? 0 : d.atk;
+    case 'discharge': return Math.min(d.atk, RULES.dischargeAtk);
+    case 'steam': return hasKeyword(d, 'thorns') ? d.atk + 1 : d.atk;
+    case 'shatter': return (d.shield ? 2 : 0) + (hasKeyword(d, 'guard') ? 2 : 0);
+    case 'harvest': return Math.min(RULES.harvestHeal, me.maxHull - me.hull) * 0.5;
+    default: return 0;
+  }
+}
+
+// attr이 닿은 뒤 남는 표식.
+function markAfter(mark, attr) {
+  const id = reactionOf(mark, attr);
+  if (id) return { blaze: 'fire', freeze: 'ice' }[id] ?? null;
+  return attr === 'bolt' ? mark : attr;
 }
 
 function chooseAttack(s) {
@@ -153,10 +186,13 @@ function chooseAttack(s) {
       const d = foe.board.find((c) => c.uid === uid);
       // 불붙어 곧 타 죽을 선원은 주인 턴 시작에 쓰러지니 굳이 칠 필요가 없다.
       if (doomed(d)) continue;
-      const slash = hasKeyword(a, 'slash');
-      const back = slash ? 0 : d.atk + (d.tension || 0) + (hasKeyword(d, 'thorns') ? 1 : 0);
-      const bite = (hasKeyword(a, 'odm') && d.hp >= a.atk ? 2 : 0);
-      const kills = dmg(power + bite, d) >= d.hp;
+      const { attr } = CARDS[a.defId];
+      const reaction = reactionOf(d.mark, attr);
+      const quiet = hasKeyword(a, 'slash') || reaction === 'steam' || d.steamedTurn === s.turn;
+      const foeAtk = reaction === 'discharge' ? Math.max(0, d.atk - RULES.dischargeAtk) : d.atk;
+      const back = quiet ? 0 : foeAtk + (d.tension || 0) + (hasKeyword(d, 'thorns') ? 1 : 0);
+      const bite = (hasKeyword(a, 'odm') && d.hp >= a.atk ? 2 : 0) + (reaction === 'melt' ? RULES.meltDamage : 0);
+      const kills = dmg(power + bite, reaction === 'shatter' ? { ...d, shield: false } : d) >= d.hp;
       const survives = a.hp - dmg(back, a) > (a.burning ? RULES.burnDamage : 0);
       let score = 0;
       if (kills && doomed(a)) score = 5 + value(d); // 어차피 타 죽을 선원은 마지막으로 하나 데려간다
@@ -166,6 +202,16 @@ function chooseAttack(s) {
       // 수호를 깎아 둔다: 실제로 피해가 들어가거나(뻗기로 옆을 치는 것 포함) 보호막을 벗길 때만.
       // 피해 0으로 반격만 맞는 공격(공격력 0 선원, 탄성에 막히는 1 공격 등)은 하지 않는다.
       else if (!canHitShip && survives && (dmg(power + bite, d) > 0 || d.shield || (hasKeyword(a, 'reach') && foe.board.length > 1))) score = 1;
+      // 반응 이득. 쓰러질 적에게 거는 상태는 쓸모가 없다.
+      let gain = kills && !['shock', 'thunder', 'harvest'].includes(reaction) ? 0 : reactionGain(me, foe, d, d.mark, attr);
+      if (!kills) {
+        // 이어서 칠 선원이 터뜨릴 표식을 남기면 그 이득의 절반
+        const mark = markAfter(d.mark, attr);
+        const next = attackers.filter((c) => c !== a).map((c) => reactionGain(me, foe, d, mark, CARDS[c.defId].attr));
+        gain += Math.max(0, ...next) / 2;
+      }
+      // 반응만 보고 칠 때는 배를 치는 이득과, 쓰러지면 잃는 선원만큼 더 커야 한다.
+      score = score > 0 ? score + gain : gain - (canHitShip ? SHIP_VALUE : 0) - (survives ? 0 : value(a));
       if (score > bestScore) { bestScore = score; best = uid; }
     }
     if (best !== null) return { type: 'attack', attacker: a.uid, target: best };
@@ -183,11 +229,13 @@ function cloneState(s) {
   return {
     ...s,
     log: [],
+    events: [],
     players: s.players.map((p) => ({
       ...p,
       deck: [...p.deck],
       hand: [...p.hand],
-      board: p.board.map((c) => ({ ...c, gained: [...(c.gained || [])] })),
+      synergiesDone: [...p.synergiesDone],
+      board: p.board.map((c) => ({ ...c, gained: [...c.gained], lost: [...c.lost] })),
     })),
   };
 }
