@@ -1,5 +1,6 @@
 // 게임 규칙 엔진. 화면과 분리되어 있어 node에서도 그대로 돌릴 수 있다.
 import { CARDS, FACTIONS } from './cards.js';
+import { REACTIONS } from './attrs.js';
 
 export const RULES = {
   startHull: 20,
@@ -13,6 +14,12 @@ export const RULES = {
   discountLimit: 2,
   ripenLimit: 2,
   sporeLimit: 3, // 한 갑판에 심을 수 있는 포자 수
+  // 반응
+  meltDamage: 2,
+  shockDamage: 1,
+  thunderDamage: 2,
+  dischargeAtk: 1,
+  harvestHeal: 2,
   sporeLife: 2, // 포자가 머무는 주인 턴 수. 마지막 턴 끝에 1 피해를 주고 시든다
 };
 
@@ -51,7 +58,7 @@ export function createGame({
   handicap = { hull: [RULES.startHull, RULES.startHull], extraCards: [0, 0] },
 }) {
   const s = {
-    rng, turn: 0, current: 0, winner: null, log: [],
+    rng, turn: 0, current: 0, winner: null, log: [], events: [],
     players: decks.map((deck, i) => makePlayer(names[i], deck, rng, handicap.hull[i])),
   };
   drawCards(s, 0, RULES.startHand - 1 + handicap.extraCards[0]); // 선공은 1장 적게
@@ -156,7 +163,7 @@ function removeDead(s) {
     for (const c of dead) {
       log(s, `☠ ${p.name}의 「${CARDS[c.defId].name}」이(가) 쓰러졌다.`);
       const d = CARDS[c.defId];
-      if (d.onDeath) d.onDeath(effectApi(s, pi));
+      if (d.onDeath) d.onDeath(effectApi(s, pi, { attr: d.attr }));
       if (hasKeyword(c, 'spore')) plantSpores(s, 1 - pi, 1);
       if (hasKeyword(c, 'devotion')) {
         const heir = p.board.filter((a) => !CARDS[a.defId].noAttack).sort((a, b) => b.atk - a.atk)[0];
@@ -168,13 +175,13 @@ function removeDead(s) {
     }
     for (const c of [...p.board]) {
       const d = CARDS[c.defId];
-      if (d.onAllyDeath && c.hp > 0) d.onAllyDeath(effectApi(s, pi), c);
+      if (d.onAllyDeath && c.hp > 0) d.onAllyDeath(effectApi(s, pi, { attr: d.attr }), c);
     }
   });
   // 거인이 일어날 때 효과(초대형 거인의 폭발 등). 그 효과로 쓰러진 선원을 다시 치운다.
   for (const [pi, t] of titans) {
     const d = CARDS[t.defId];
-    if (d.onRise) d.onRise(effectApi(s, pi), t);
+    if (d.onRise) d.onRise(effectApi(s, pi, { attr: d.attr }), t);
   }
   if (titans.length && s.players.some((p) => p.board.some((c) => c.hp <= 0))) removeDead(s);
 }
@@ -231,6 +238,9 @@ export function makeCrew(defId, uid = uidSeq++) {
     shield: (d.keywords || []).includes('shield'), stealth: (d.keywords || []).includes('stealth'), doubled: false,
     submerged: (d.keywords || []).includes('submerge'),
     gained: [], // 카드 효과로 얻은 키워드
+    lost: [], // 파쇄로 잃은 키워드
+    mark: null, // 묻은 속성(표식)
+    steamedTurn: 0, // 증기가 터진 턴. 그 턴에는 반격하지 못한다
   };
 }
 
@@ -253,6 +263,7 @@ export const STUN = {
 };
 
 export function hasKeyword(crew, kw) {
+  if (crew.lost?.includes(kw)) return false;
   return (CARDS[crew.defId].keywords || []).includes(kw) || !!crew.gained?.includes(kw);
 }
 
@@ -285,10 +296,118 @@ function heal(s, p, n) {
   if (p.hull > before) log(s, `🦇 ${p.name}의 선체 ${p.hull - before} 회복.`);
 }
 
-// 카드 효과가 쓰는 도구 모음. pi는 카드를 낸 플레이어.
-function effectApi(s, pi) {
+// ── 표식과 반응 ──
+
+// 표식 mark에 속성 attr이 닿으면 터지는 반응의 id. 없으면 null. 화면의 미리보기와 AI도 이것을 쓴다.
+export function reactionOf(mark, attr) {
+  if (!mark || !attr) return null;
+  return Object.keys(REACTIONS).find((id) => REACTIONS[id].mark === mark && REACTIONS[id].attr === attr) ?? null;
+}
+
+function setMark(s, crew, attr) {
+  if (crew.mark === attr) return;
+  crew.mark = attr;
+  s.events.push({ type: 'mark', uid: crew.uid, attr });
+}
+
+// 불을 붙인다. 불은 표식도 된다.
+function ignite(s, crew) {
+  crew.burning = true;
+  setMark(s, crew, 'fire');
+  log(s, `🔥 「${CARDS[crew.defId].name}」에 불이 붙었다.`);
+}
+
+// 다음 턴에 공격하지 못하게 한다. 원인이 얼음일 때만 표식이 된다.
+function stun(s, crew, cause = 'ice') {
+  crew.frozen = true;
+  crew.frozenBy = cause;
+  if (cause === 'ice') setMark(s, crew, 'ice');
+  log(s, `${STUN[cause].icon} 「${CARDS[crew.defId].name}」이(가) ${STUN[cause].verb}.`);
+}
+
+// 묶여서 이번 턴을 쉬던 선원을 풀어 준다. 아직 공격하지 않았으면 다시 공격할 수 있다.
+function release(crew) {
+  if (crew.held && !crew.attacked && !CARDS[crew.defId].noAttack) crew.canAttack = true;
+  crew.held = false;
+  crew.heldBy = null;
+}
+
+// 반응의 효과. target은 pi의 상대 갑판에 있다. hits에 옆에서 피해를 받은 선원의 uid를 담고, 원래 피해에 더할 값을 돌려준다.
+const REACT = {
+  steam: (s, pi, target) => {
+    target.steamedTurn = s.turn;
+    target.burning = false;
+  },
+  melt: (s, pi, target) => {
+    if (target.frozen && target.frozenBy === 'ice') target.frozen = false;
+    if (target.held && target.heldBy === 'ice') release(target);
+    return RULES.meltDamage;
+  },
+  blaze: (s, pi, target) => ignite(s, target),
+  shock: (s, pi, target, hits) => {
+    const line = s.players[1 - pi].board; // 쓰러진 선원을 치우기 전 자리
+    const i = line.indexOf(target);
+    for (const c of [line[i - 1], line[i + 1]].filter(Boolean)) {
+      hurt(c, RULES.shockDamage);
+      hits.push(c.uid);
+    }
+  },
+  freeze: (s, pi, target) => stun(s, target),
+  thunder: (s, pi, target, hits) => {
+    const others = s.players[1 - pi].board.filter((c) => c !== target && c.hp > 0);
+    if (!others.length) return;
+    const c = others[Math.floor(s.rng() * others.length)];
+    hurt(c, RULES.thunderDamage);
+    hits.push(c.uid);
+  },
+  discharge: (s, pi, target) => { target.atk = Math.max(0, target.atk - RULES.dischargeAtk); },
+  shatter: (s, pi, target) => {
+    target.shield = false;
+    if (hasKeyword(target, 'guard')) target.lost.push('guard');
+  },
+  harvest: (s, pi) => {
+    const me = s.players[pi];
+    me.hull = Math.min(me.maxHull, me.hull + RULES.harvestHeal);
+  },
+};
+
+// pi 쪽의 공격이나 카드 효과가 적 선원에게 닿는다. 원래 피해나 효과를 주기 전에 부르고, 쓰러진 선원은 부른 쪽이 치운다.
+// source: { attr } — 공격 한 번, 카드 효과 한 번마다 새로 만든다. 같은 source는 한 선원에게 한 번만 닿는다.
+// null이면(리더 스킬, 시너지) 닿지 않는다. 돌려주는 extra는 원래 피해에 더할 값이다.
+function touch(s, pi, target, source) {
+  if (!source?.attr) return { extra: 0 };
+  source.touched ??= new Set();
+  if (source.touched.has(target.uid)) return { extra: 0 };
+  source.touched.add(target.uid);
+  const id = reactionOf(target.mark, source.attr);
+  if (!id) {
+    if (source.attr !== 'bolt') setMark(s, target, source.attr); // 번개는 표식을 남기지도 지우지도 않는다
+    return { extra: 0 };
+  }
+  target.mark = null;
+  const hits = [];
+  s.events.push({ type: 'reaction', id, uid: target.uid, hits });
+  log(s, `${REACTIONS[id].icon} ${REACTIONS[id].name}! 「${CARDS[target.defId].name}」`);
+  return { extra: REACT[id](s, pi, target, hits) || 0 };
+}
+
+// 카드 효과가 쓰는 도구 모음. pi는 카드를 낸 플레이어, source는 닿는 속성({ attr }) 또는 null(touch 참고).
+function effectApi(s, pi, source) {
   const me = s.players[pi];
   const foe = s.players[1 - pi];
+  // 피해: 먼저 모두에게 닿은 다음 한꺼번에 피해를 준다.
+  const strike = (list, n) => {
+    const extra = list.map((c) => (foe.board.includes(c) ? touch(s, pi, c, source).extra : 0));
+    return list.map((c, i) => hurt(c, n + extra[i]));
+  };
+  // 피해가 없는 효과: 닿은 뒤(융해면 그만큼 피해) 살아 있는 선원에게만 효과를 준다.
+  const affect = (list, effect) => {
+    for (const c of list) {
+      if (foe.board.includes(c)) hurt(c, touch(s, pi, c, source).extra);
+    }
+    for (const c of list) if (c.hp > 0) effect(c);
+    removeDead(s);
+  };
   const api = {
     me, foe,
     get turn() { return s.turn; },
@@ -303,12 +422,12 @@ function effectApi(s, pi) {
       me.hand = me.hand.filter((c) => c !== pick);
       const d = CARDS[pick.defId];
       log(s, `⚗ 등가교환: 「${d.name}」을(를) 재료로 바쳤다.`);
-      if (d.onDiscard) d.onDiscard(api);
+      if (d.onDiscard) d.onDiscard(effectApi(s, pi, { attr: d.attr })); // 바친 카드의 속성으로 닿는다
       return true;
     },
     // 이 선원을 뺀 바다 위 모든 선원(아군 포함)에게 피해.
     damageOthers: (selfUid, n) => {
-      for (const c of [...me.board, ...foe.board]) if (c.uid !== selfUid) hurt(c, n);
+      strike([...me.board, ...foe.board].filter((c) => c.uid !== selfUid), n);
       log(s, `바다 위 다른 모든 선원에게 ${n} 피해.`);
       removeDead(s);
     },
@@ -338,6 +457,7 @@ function effectApi(s, pi) {
     grant: (uid, kw) => {
       const f = findCrew(s, uid);
       if (!f) return;
+      f.crew.lost = f.crew.lost.filter((k) => k !== kw);
       if (!hasKeyword(f.crew, kw)) f.crew.gained.push(kw);
       if (kw === 'charge') f.crew.canAttack = true;
     },
@@ -348,6 +468,7 @@ function effectApi(s, pi) {
       foe.board = foe.board.filter((c) => c !== f.crew);
       f.crew.canAttack = false;
       f.crew.tension = 0;
+      f.crew.mark = null; // 원래 갑판을 떠났다
       me.board.push(f.crew);
       log(s, `🤝 「${CARDS[f.crew.defId].name}」이(가) 금화에 넘어와 ${me.name} 편이 되었다!`);
       return true;
@@ -356,11 +477,11 @@ function effectApi(s, pi) {
     swapStats: (uid) => {
       const f = findCrew(s, uid);
       if (!f) return;
-      const c = f.crew;
-      [c.atk, c.hp] = [c.hp, c.atk];
-      c.maxHp = c.hp;
-      log(s, `🩺 「${CARDS[c.defId].name}」의 공격력과 체력이 뒤바뀌었다. (${c.atk}/${c.hp})`);
-      removeDead(s);
+      affect([f.crew], (c) => {
+        [c.atk, c.hp] = [c.hp, c.atk];
+        c.maxHp = c.hp;
+        log(s, `🩺 「${CARDS[c.defId].name}」의 공격력과 체력이 뒤바뀌었다. (${c.atk}/${c.hp})`);
+      });
     },
     addToHand: (defId, n = 1) => {
       for (let i = 0; i < n; i++) {
@@ -371,6 +492,7 @@ function effectApi(s, pi) {
     slay: (uid) => {
       const f = findCrew(s, uid);
       if (!f) return;
+      strike([f.crew], 0);
       f.crew.hp = 0;
       log(s, `⚔ 「${CARDS[f.crew.defId].name}」이(가) 단칼에 베였다.`);
       removeDead(s);
@@ -382,7 +504,7 @@ function effectApi(s, pi) {
     damageCrew: (uid, n) => {
       const f = findCrew(s, uid);
       if (!f) return;
-      const dealt = hurt(f.crew, n);
+      const [dealt] = strike([f.crew], n);
       log(s, `「${CARDS[f.crew.defId].name}」에게 ${dealt} 피해.`);
       removeDead(s);
     },
@@ -391,12 +513,12 @@ function effectApi(s, pi) {
       log(s, `💥 ${me.name}의 배에 ${n} 피해.`);
     },
     damageAllFoes: (n) => {
-      for (const c of [...foe.board]) hurt(c, n);
+      strike([...foe.board], n);
       log(s, `모든 적 선원에게 ${n} 피해.`);
       removeDead(s);
     },
     damageAll: (n) => {
-      for (const c of [...me.board, ...foe.board]) hurt(c, n);
+      strike([...me.board, ...foe.board], n);
       log(s, `바다 위 모든 선원에게 ${n} 피해.`);
       removeDead(s);
     },
@@ -432,9 +554,11 @@ function effectApi(s, pi) {
     buff: (uid, atk, hp) => {
       const f = findCrew(s, uid);
       if (!f) return;
-      f.crew.atk = Math.max(0, f.crew.atk + atk);
-      f.crew.hp += hp;
-      f.crew.maxHp += hp;
+      affect([f.crew], (c) => {
+        c.atk = Math.max(0, c.atk + atk);
+        c.hp += hp;
+        c.maxHp += hp;
+      });
     },
     buffAll: (atk, hp) => {
       for (const c of me.board) {
@@ -449,13 +573,9 @@ function effectApi(s, pi) {
     burn: (uid) => {
       const f = findCrew(s, uid);
       if (!f) return;
-      f.crew.burning = true;
-      log(s, `🔥 「${CARDS[f.crew.defId].name}」에 불이 붙었다.`);
+      affect([f.crew], (c) => ignite(s, c));
     },
-    burnAllFoes: () => {
-      for (const c of foe.board) c.burning = true;
-      if (foe.board.length) log(s, '🔥 적 선원 모두에게 불이 붙었다.');
-    },
+    burnAllFoes: () => affect([...foe.board], (c) => ignite(s, c)),
     summon: (defId, n = 1) => {
       for (let i = 0; i < n; i++) if (!boardCrew(s, me, makeCrew(defId), '합류')) break;
     },
@@ -488,16 +608,16 @@ function effectApi(s, pi) {
       const f = findCrew(s, uid);
       if (f) f.crew.shield = true;
     },
-    // 상태이상 제거: 불을 끄고, 얼어붙은 것을 녹인다(얼어서 이번 턴 공격을 못 하던 선원은 다시 공격할 수 있다).
+    // 상태이상 제거: 불을 끄고, 표식을 지우고, 얼어붙은 것을 녹인다(얼어서 이번 턴 공격을 못 하던 선원은 다시 공격할 수 있다).
     cleanse: (uid) => {
       const f = findCrew(s, uid);
       if (!f) return;
       const c = f.crew;
-      const had = c.burning || c.frozen || c.held;
+      const had = c.burning || c.frozen || c.held || c.mark;
       c.burning = false;
       c.frozen = false;
-      if (c.held && !c.attacked && !CARDS[c.defId].noAttack) c.canAttack = true;
-      c.held = false;
+      c.mark = null;
+      release(c);
       if (had) log(s, `✨ 「${CARDS[c.defId].name}」의 상태이상이 모두 풀렸다.`);
     },
     extinguish: (uid) => {
@@ -509,14 +629,9 @@ function effectApi(s, pi) {
     freeze: (uid, cause = 'ice') => {
       const f = findCrew(s, uid);
       if (!f) return;
-      f.crew.frozen = true;
-      f.crew.frozenBy = cause;
-      log(s, `${STUN[cause].icon} 「${CARDS[f.crew.defId].name}」이(가) ${STUN[cause].verb}.`);
+      affect([f.crew], (c) => stun(s, c, cause));
     },
-    freezeAllFoes: () => {
-      for (const c of foe.board) { c.frozen = true; c.frozenBy = 'ice'; }
-      if (foe.board.length) log(s, '❄ 적 선원 모두가 얼어붙었다.');
-    },
+    freezeAllFoes: () => affect([...foe.board], (c) => stun(s, c)),
     randomFoeCrew: () => (foe.board.length ? foe.board[Math.floor(s.rng() * foe.board.length)] : null),
   };
   return api;
@@ -570,7 +685,9 @@ export function canPlay(s, pi, handIndex) {
 
 // action: {type:'play', handIndex, target?} | {type:'attack', attacker, target:'ship'|uid} | {type:'end'}
 // 성공하면 null, 실패하면 이유 문자열을 돌려준다.
+// 이번 행동에서 생긴 표식·반응·시너지는 s.events에 순서대로 쌓인다.
 export function applyAction(s, action) {
+  s.events = [];
   if (s.winner !== null) return '게임이 끝났다.';
   const pi = s.current;
   const me = s.players[pi];
@@ -587,7 +704,7 @@ export function applyAction(s, action) {
     const tailwind = (d.keywords || []).includes('tailwind');
     if (!tailwind) me.discount = 0;
     me.hand.splice(action.handIndex, 1);
-    const g = effectApi(s, pi);
+    const g = effectApi(s, pi, { attr: d.attr });
     if (d.type === 'crew') {
       const crew = makeCrew(card.defId, card.uid);
       boardCrew(s, me, crew, '승선');
@@ -614,7 +731,7 @@ export function applyAction(s, action) {
     if (sk.treasureCost) me.treasure -= sk.treasureCost;
     me.skillUsed = true;
     log(s, `✨ ${me.name}: 리더 스킬 「${sk.name}」!`);
-    sk.effect(effectApi(s, pi), action.target);
+    sk.effect(effectApi(s, pi, null), action.target);
     checkWinner(s);
     return null;
   }
@@ -649,28 +766,29 @@ export function applyAction(s, action) {
         power += 2;
         log(s, `🪢 입체기동! 큰 적의 목덜미를 노린다. (공격력 +2)`);
       }
+      power += touch(s, pi, defender, { attr: CARDS[attacker.defId].attr }).extra;
       const dealt = hurt(defender, power, true, !!attacker.revived); // 망령으로 되살아난 선원은 고무를 뚫고 지나간다
       const slash = hasKeyword(attacker, 'slash');
-      const thorns = hasKeyword(defender, 'thorns') && !slash ? 1 : 0;
+      const steamed = defender.steamedTurn === s.turn;
+      const quiet = slash || steamed; // 반격(가시 포함)을 받지 않는다
+      const thorns = hasKeyword(defender, 'thorns') && !quiet ? 1 : 0;
       const hadShield = attacker.shield;
       // 반격도 화면에 보이는 공격력(공격력 + 탄력)으로 친다. 탄력은 내가 공격할 때만 풀린다.
       const counter = defender.atk + (defender.tension || 0);
-      const back = slash ? 0 : hurt(attacker, counter + thorns, true, !!defender.revived);
+      const back = quiet ? 0 : hurt(attacker, counter + thorns, true, !!defender.revived);
       if (hadShield && !attacker.shield && counter + thorns <= 0) log(s, `🛡 「${CARDS[defender.defId].name}」의 반격에 「${aName}」의 보호막이 깨졌다.`);
       if (thorns) log(s, `🌵 가시에 찔렸다!`);
       if (slash) log(s, `⚔ 일섬! 반격을 받지 않았다.`);
+      else if (steamed) log(s, `♨️ 증기에 가려 반격하지 못했다.`);
       if (hasKeyword(attacker, 'lifesteal')) heal(s, me, dealt);
       if (hasKeyword(defender, 'lifesteal')) heal(s, foe, back);
       log(s, `⚔ 「${aName}」 vs 「${CARDS[defender.defId].name}」`);
       if (dealt && hasKeyword(attacker, 'scorch') && defender.hp > 0) {
-        defender.burning = true;
-        log(s, `🔥 「${CARDS[defender.defId].name}」에 불이 붙었다.`);
+        ignite(s, defender);
       }
       // 냉기: 공격해서 피해를 준 뒤 살아남은 적을 얼린다. 화염처럼 반격으로는 묻지 않는다.
       if (dealt && hasKeyword(attacker, 'chill') && defender.hp > 0) {
-        defender.frozen = true;
-        defender.frozenBy = 'ice';
-        log(s, `❄ 「${CARDS[defender.defId].name}」이(가) 얼어붙었다.`);
+        stun(s, defender);
       }
       // 뻗기: 양옆에 있는 적 선원 중 무작위 하나에게 1 피해.
       if (hasKeyword(attacker, 'reach')) {
@@ -690,7 +808,6 @@ export function applyAction(s, action) {
   }
 
   if (action.type === 'end') {
-    const g = effectApi(s, pi);
     for (const c of me.board) {
       // 얼음·닻 등으로 이번 턴을 쉰 선원은 턴이 끝나면 풀린다(다음 내 턴에는 공격할 수 있다).
       c.held = false;
@@ -705,7 +822,7 @@ export function applyAction(s, action) {
     }
     for (const c of [...me.board]) {
       const d = CARDS[c.defId];
-      if (d.onTurnEnd) d.onTurnEnd(g, c);
+      if (d.onTurnEnd) d.onTurnEnd(effectApi(s, pi, { attr: d.attr }), c);
     }
     checkWinner(s);
     if (s.winner !== null) return null;
