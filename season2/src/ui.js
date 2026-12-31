@@ -660,60 +660,49 @@ function openDeck() {
 
 // ── 카드 도감 ──
 
-// 덱 장수를 고유·공용으로 나눠 적는다. 예: 덱 30장(고유 25 · 공용 5). 메인은 고유로 센다.
-// part가 'own'·'common'이면 그 장수만 돌려준다.
-function deckSplit(deck, part) {
-  let own = 0, common = 0;
-  for (const [id, n] of Object.entries(deck)) (CARDS[id].tier === 'common' ? (common += n) : (own += n));
-  if (part === 'own') return own;
-  if (part === 'common') return common;
-  return `덱 ${own + common}장(고유 ${own} · 공용 ${common})`;
-}
-
-let dexTab = null;
+let dexTab = Object.keys(FACTIONS)[0]; // 해적단 | 'neutral' | 'all'
+let dexAttr = 'all';
 
 function openDex() {
-  const tabs = $('dex-tabs');
-  tabs.innerHTML = '';
-  const groups = [...Object.keys(FACTIONS), 'neutral'];
-  dexTab ??= groups[0];
-  for (const g of groups) {
-    const b = document.createElement('button');
-    b.className = `dex-tab${g === dexTab ? ' on' : ''}`;
-    b.setAttribute('role', 'tab');
-    b.textContent = g === 'neutral' ? '🃏 공용' : `${FACTIONS[g].emblem} ${FACTIONS[g].name}`;
-    b.title = b.textContent;
-    b.onclick = () => { dexTab = g; openDex(); };
-    tabs.append(b);
-  }
-  // 공용 = 누구나 넣는 카드. 진영 = 그 진영의 메인·고유 카드와 그 진영이 부르는 토큰.
-  const deck = dexTab === 'neutral' ? null : fullList(recommendedDeck(dexTab, mainsOf(dexTab)[0]));
-  const ids = Object.keys(CARDS).filter((id) => id !== 'coin' && (CARDS[id].faction ?? 'neutral') === dexTab)
-    .sort((a, b) => CARDS[a].cost - CARDS[b].cost);
-  const skill = FACTIONS[dexTab]?.skill;
-  $('dex-desc').innerHTML = dexTab === 'neutral'
-    ? '여러 해적단이 함께 쓰는 카드입니다.'
-    : `${FACTIONS[dexTab].desc} ${deckSplit(deck)}.<span class="dex-skill">✨ 리더 스킬 ${skill.art} <b>${skill.name}</b> (바람 ${skill.cost}${skill.treasureCost ? ` · 보물 ${skill.treasureCost}` : ''}) — ${skill.text}</span>`;
-  const box = $('dex-cards');
-  box.innerHTML = '';
-  const addCard = (id, label) => {
-    const wrap = document.createElement('div');
-    wrap.className = 'dex-item';
-    wrap.append(cardEl({ uid: id, defId: id }, dexTab === 'neutral' ? 'flame' : dexTab, { inHand: true }));
-    wrap.insertAdjacentHTML('beforeend', `<span class="dex-count">${label}</span>`);
-    box.append(wrap);
+  const tabs = (boxId, items, on, pick) => {
+    const box = $(boxId);
+    box.innerHTML = '';
+    for (const [id, icon, name] of items) {
+      const b = document.createElement('button');
+      b.className = `dex-tab${id === on ? ' on' : ''}`;
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', id === on);
+      b.dataset.id = id;
+      b.innerHTML = `<i>${icon}</i> <span>${name}</span>`;
+      b.onclick = () => { pick(id); openDex(); };
+      box.append(b);
+    }
   };
-  const section = (title) => box.insertAdjacentHTML('beforeend', `<h3 class="dex-section">${title}</h3>`);
-  if (dexTab !== 'neutral') section(`⚓ 고유 카드 (${deckSplit(deck, 'own')}장)`);
+  tabs('dex-tabs', [['all', '🗂️', '전체'], ...Object.entries(FACTIONS).map(([id, f]) => [id, f.emblem, f.name]), ['neutral', '🃏', '공용']], dexTab, (id) => { dexTab = id; });
+  tabs('dex-attrs', [['all', '✳️', '모든 속성'], ...Object.entries(ATTRS).map(([id, a]) => [id, a.icon, a.name])], dexAttr, (id) => { dexAttr = id; });
+  const f = FACTIONS[dexTab];
+  $('dex-desc').innerHTML = f
+    ? `${f.desc}<span class="dex-skill">✨ 리더 스킬 ${f.skill.art} <b>${f.skill.name}</b> (바람 ${f.skill.cost}${f.skill.treasureCost ? ` · 보물 ${f.skill.treasureCost}` : ''}) — ${f.skill.text}</span>`
+    : dexTab === 'neutral' ? '어느 해적단이나 덱에 넣을 수 있는 카드예요.' : '카드를 누르면 자세히 볼 수 있어요.';
+  const save = loadSave();
+  const RANK = ['main', 'unique', 'common', 'token'];
+  const ids = Object.keys(CARDS)
+    .filter((id) => id !== 'coin' && (dexTab === 'all' || (CARDS[id].faction ?? 'neutral') === dexTab) && (dexAttr === 'all' || CARDS[id].attr === dexAttr))
+    .sort((a, b) => RANK.indexOf(CARDS[a].tier) - RANK.indexOf(CARDS[b].tier) || CARDS[a].cost - CARDS[b].cost);
+  const box = $('dex-cards');
+  box.innerHTML = ids.length ? '' : '<p class="stats-empty">여기에 맞는 카드가 없어요.</p>';
   for (const id of ids) {
-    const d = CARDS[id];
-    addCard(id, d.tier === 'token' ? '불려 나오는 카드' : d.tier === 'main' ? '★ 메인' : d.tier === 'common' ? '공용' : deck[id] ? `추천 덱에 ${deck[id]}장` : '추천 덱에 없음');
-  }
-  // 해적단 탭: 이 덱에 함께 넣은 공용 카드도 보여 준다.
-  if (dexTab !== 'neutral') {
-    const commons = Object.keys(deck).filter((id) => CARDS[id].tier === 'common').sort((a, b) => CARDS[a].cost - CARDS[b].cost);
-    section(`🃏 함께 넣은 공용 카드 (${deckSplit(deck, 'common')}장)`);
-    for (const id of commons) addCard(id, `덱에 ${deck[id]}장`);
+    const { tier, faction } = CARDS[id];
+    const has = tier !== 'main' || ownsMain(save, id);
+    const wrap = document.createElement('div');
+    wrap.className = `dex-item${has ? '' : ' locked'}`;
+    wrap.dataset.id = id;
+    const card = { uid: id, defId: id };
+    const el = cardEl(card, faction ?? 'flame', { inHand: true });
+    el.onclick = () => inspectCard(card, faction ?? 'flame');
+    wrap.append(el);
+    wrap.insertAdjacentHTML('beforeend', `<span class="dex-count">${tier === 'main' ? (has ? '★ 메인 · 보유' : '🔒 아직 없어요') : tier === 'token' ? '불려 나오는 카드' : tier === 'common' ? '공용' : '고유'}</span>`);
+    box.append(wrap);
   }
   $('dex').hidden = false;
 }
@@ -939,7 +928,7 @@ function settle() {
   if (state.settled || isDuo() || state.tutorial) return;
   state.settled = true;
   const won = state.winner === ME;
-  recordResult(difficulty, state.players[ME].factionId, state.players[FOE].factionId, won);
+  recordResult(play, difficulty, state.players[ME].factionId, state.players[FOE].factionId, won);
   if (!won) return;
   const before = loadSave();
   const after = addWin(before);
@@ -1100,7 +1089,8 @@ $('quit-no').onclick = () => { $('quit').hidden = true; };
 $('quit').onclick = (e) => { if (e.target.id === 'quit') $('quit').hidden = true; };
 $('rules-btn').onclick = () => { $('rules').hidden = false; };
 $('rules-btn2').onclick = () => { $('rules').hidden = false; };
-$('react-table').innerHTML = Object.values(REACTIONS).map((r) => `<div class="react-row">
+$('attr-rules').innerHTML = Object.values(ATTRS).map((a) => `<span>${a.icon} ${a.name}</span>`).join('');
+for (const id of ['react-table', 'react-rules']) $(id).innerHTML = Object.values(REACTIONS).map((r) => `<div class="react-row">
   <span class="react-dir"><span class="mark a-${r.mark}">${ATTRS[r.mark].icon} 묻음</span> ← <span class="attr-dot a-${r.attr}" title="${ATTRS[r.attr].name} 속성">${ATTRS[r.attr].icon}</span></span>
   <b>${r.icon} ${r.name}</b><span>${r.text}</span></div>`).join('');
 $('react-btn').onclick = () => { $('react-ov').hidden = false; };

@@ -1,28 +1,38 @@
 // 📊 승률·상성 화면. 내 전적은 이 브라우저(localStorage)에만 쌓이고,
 // AI 상성표는 tools/matchups.js --write 로 미리 계산해 둔 src/matchups.js를 보여 준다.
-import { FACTIONS } from './cards.js';
+import { CARDS, FACTIONS } from './cards.js';
 import { DIFFICULTIES } from './difficulty.js';
 import { MATCHUPS } from './matchups.js';
+import { mainsOf } from './deck.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 's2:record';
 const pct = (x) => `${Math.round(x * 100)}%`;
 const fname = (f) => `${FACTIONS[f].emblem} ${FACTIONS[f].name}`;
 
-// record[난이도][내 해적단][상대 해적단] = [승, 판]
+const MODES = { deck: '🃏 내 덱', draft: '🎴 드래프트' };
+const isObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+const isCell = (c) => Array.isArray(c) && c.length === 2 && c.every((n) => Number.isInteger(n) && n >= 0) && c[1] > 0;
+
+// record[모드][난이도][내 해적단][상대 해적단] = [승, 판]
 function loadRecord() {
-  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
+  try {
+    const rec = JSON.parse(localStorage.getItem(KEY));
+    return isObject(rec) ? rec : {};
+  } catch { return {}; }
 }
 
 // AI 대전이 끝날 때 한 번 부른다. 친구 모드는 기록하지 않는다.
-export function recordResult(diff, mine, rival, won) {
+export function recordResult(mode, diff, mine, rival, won) {
   const rec = loadRecord();
-  const cell = ((rec[diff] ??= {})[mine] ??= {})[rival] ??= [0, 0];
-  cell[0] += won ? 1 : 0;
-  cell[1] += 1;
+  let at = rec;
+  for (const key of [mode, diff, mine]) at = isObject(at[key]) ? at[key] : (at[key] = {});
+  const [w, n] = isCell(at[rival]) ? at[rival] : [0, 0];
+  at[rival] = [w + (won ? 1 : 0), n + 1];
   try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch {}
 }
 
+let modeFilter = 'all';
 let tab = 'mine';
 let diffFilter = 'all';
 let openRow = null; // 내 전적에서 펼친 해적단
@@ -31,11 +41,11 @@ let pickRow = null; // 상성표에서 고른 해적단
 export function openStats() {
   const tabs = $('stats-tabs');
   tabs.innerHTML = '';
-  if (tab === 'ai') tab = 'avg'; // 예전 탭 이름
-  for (const [id, label] of [['mine', '🧑 내 전적'], ['avg', '🤖 평균 승률'], ['sd', '📏 표준편차'], ['mx', '🧮 상성표']]) {
+  for (const [id, label] of [['mine', '🧑 내 전적'], ['avg', '🤖 해적단 승률'], ['mains', '★ 메인 승률'], ['sd', '📏 표준편차'], ['mx', '🧮 상성표']]) {
     const b = document.createElement('button');
     b.className = `dex-tab${id === tab ? ' on' : ''}`;
     b.setAttribute('role', 'tab');
+    b.dataset.id = id;
     b.textContent = label;
     b.onclick = () => { tab = id; openStats(); };
     tabs.append(b);
@@ -60,33 +70,45 @@ function barRow(label, wins, games, { onClick = null, on = false, tag = 'button'
 function renderMine(body) {
   const chips = document.createElement('div');
   chips.className = 'stats-chips';
-  for (const [id, label] of [['all', '전체'], ...Object.entries(DIFFICULTIES).map(([id, d]) => [id, `${d.emoji} ${d.name}`])]) {
+  for (const [id, label] of [['all', '모든 모드'], ...Object.entries(MODES)]) {
+    const b = document.createElement('button');
+    b.className = `stats-chip${id === modeFilter ? ' on' : ''}`;
+    b.dataset.mode = id;
+    b.textContent = label;
+    b.onclick = () => { modeFilter = id; openStats(); };
+    chips.append(b);
+  }
+  chips.insertAdjacentHTML('beforeend', '<span class="chip-gap"></span>');
+  for (const [id, label] of [['all', '모든 난이도'], ...Object.entries(DIFFICULTIES).map(([id, d]) => [id, `${d.emoji} ${d.name}`])]) {
     const b = document.createElement('button');
     b.className = `stats-chip${id === diffFilter ? ' on' : ''}`;
+    b.dataset.diff = id;
     b.textContent = label;
     b.onclick = () => { diffFilter = id; openStats(); };
     chips.append(b);
   }
   body.append(chips);
 
-  // 고른 난이도만 합친다: sum[내 해적단][상대] = [승, 판]
+  // 고른 모드와 난이도만 합친다: sum[내 해적단][상대] = [승, 판]. 없는 해적단이나 깨진 값은 건너뛴다.
   const rec = loadRecord();
   const sum = {};
-  for (const [d, mines] of Object.entries(rec)) {
-    if (diffFilter !== 'all' && d !== diffFilter) continue;
-    for (const [m, rivals] of Object.entries(mines)) {
-      if (!FACTIONS[m]) continue; // 지워진 해적단 기록은 건너뛴다
-      for (const [r, [w, n]] of Object.entries(rivals)) {
-        if (!FACTIONS[r]) continue;
-        const c = ((sum[m] ??= {})[r] ??= [0, 0]);
-        c[0] += w; c[1] += n;
+  const sub = (o, k) => (isObject(o?.[k]) ? o[k] : {});
+  for (const mode of Object.keys(MODES).filter((x) => modeFilter === 'all' || x === modeFilter)) {
+    for (const d of Object.keys(DIFFICULTIES).filter((x) => diffFilter === 'all' || x === diffFilter)) {
+      for (const m of Object.keys(FACTIONS)) {
+        for (const r of Object.keys(FACTIONS)) {
+          const cell = sub(sub(sub(rec, mode), d), m)[r];
+          if (!isCell(cell)) continue;
+          const c = ((sum[m] ??= {})[r] ??= [0, 0]);
+          c[0] += cell[0]; c[1] += cell[1];
+        }
       }
     }
   }
   const total = (m) => Object.values(sum[m]).reduce(([a, b], [w, n]) => [a + w, b + n], [0, 0]);
   const mines = Object.keys(sum).sort((a, b) => total(b)[1] - total(a)[1]);
   if (!mines.length) {
-    body.insertAdjacentHTML('beforeend', '<p class="stats-empty">아직 이 난이도로 AI와 겨룬 기록이 없어요.<br>AI 대전을 끝까지 하면 여기에 쌓입니다.</p>');
+    body.insertAdjacentHTML('beforeend', '<p class="stats-empty">아직 여기에 맞는 기록이 없어요.<br>AI 대전을 끝까지 하면 여기에 쌓입니다.</p>');
     return;
   }
   const [allW, allN] = mines.map(total).reduce(([a, b], [w, n]) => [a + w, b + n], [0, 0]);
@@ -131,7 +153,7 @@ function renderSpread(body, ids, rate, has, avg, ranked) {
     return { f, avg: avg(f), sd: sd(list), lo: Math.min(...list), hi: Math.max(...list) };
   }).sort((a, b) => b.sd - a.sd);
   if (!rows.length) return;
-  const maxSd = Math.max(...rows.map((r) => r.sd));
+  const maxSd = Math.max(...rows.map((r) => r.sd)) || 1;
   const games = MATCHUPS.games || 0;
   const err = games ? Math.sqrt(0.25 / games) : 0; // 승률 50% 근처에서 한 상성 값의 표준오차
   const spreadAvg = sd(rows.map((r) => r.avg));
@@ -171,9 +193,11 @@ function renderMatrix(body, part) {
   const ranked = ids.filter((f) => avg(f) !== null).sort((a, b) => avg(b) - avg(a));
   const foot = () => {
     const missing = ids.filter((f) => avg(f) === null);
+    if (!MATCHUPS.games) { body.insertAdjacentHTML('beforeend', '<p class="stats-foot">아직 AI끼리 겨룬 결과가 없어요. 다음 업데이트에 채워집니다.</p>'); return; }
     body.insertAdjacentHTML('beforeend', `<p class="stats-foot">👀 견문색 AI끼리 해적단 쌍마다 ${MATCHUPS.games}판을 선후공 번갈아 붙인 결과예요 (${MATCHUPS.date} 기준). 사람이 둘 때와는 다를 수 있어요.${missing.length ? ` 아직 측정하지 않은 해적단: ${missing.map((f) => FACTIONS[f].name).join(', ')}.` : ''}</p>`);
   };
   if (part === 'sd') { renderSpread(body, ids, rate, has, avg, ranked); foot(); return; }
+  if (part === 'mains') { renderMains(body); foot(); return; }
   if (part === 'mx') { renderGrid(body, ids, rate, has); foot(); return; }
 
   body.insertAdjacentHTML('beforeend', '<h3 class="stats-h">해적단 평균 승률</h3>');
@@ -189,6 +213,24 @@ function renderMatrix(body, part) {
   }
   body.append(rows);
   foot();
+}
+
+// 메인마다 그 추천 덱의 승률. 높은 순서로, 아직 재지 않은 메인은 맨 뒤에 둔다.
+function renderMains(body) {
+  const rate = MATCHUPS.mains || {};
+  const all = Object.keys(FACTIONS).flatMap((f) => mainsOf(f).map((id) => ({ f, id, r: rate[id] })))
+    .sort((a, b) => (b.r ?? -1) - (a.r ?? -1));
+  body.insertAdjacentHTML('beforeend', '<h3 class="stats-h">메인 카드별 승률</h3><p class="sub" style="margin:0 0 8px">그 메인의 추천 덱으로 다른 해적단과 겨룬 결과예요.</p>');
+  const rows = document.createElement('div');
+  rows.className = 'stats-rows two';
+  for (const { f, id, r } of all) {
+    const el = barRow(`${FACTIONS[f].emblem} ${CARDS[id].art} ${CARDS[id].name}`, 0, 0, { tag: 'div' });
+    el.querySelector('.bar').className = `bar${r < 0.5 ? ' lo' : ''}`;
+    el.querySelector('.bar i').style.width = `${(r ?? 0) * 100}%`;
+    el.querySelector('.num').innerHTML = r === undefined ? '아직 없음' : `<b>${(r * 100).toFixed(1)}%</b>`;
+    rows.append(el);
+  }
+  body.append(rows);
 }
 
 function renderGrid(body, ids, rate, has) {

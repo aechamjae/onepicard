@@ -1007,3 +1007,37 @@ a.ghost { font-family: var(--display); border-radius: 999px; color: var(--ink); 
   .react-panel .sub { margin: 0 0 2px; font-size: .74rem; }
   .react-row { padding: 1px 8px; font-size: .76rem; }
 }
+
+/* ── 도감과 전적 ── */
+#dex-tabs { grid-template-columns: repeat(8, minmax(0, 1fr)); padding: 8px 0 5px; }
+#dex-attrs { grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 0 0 4px; }
+.dex-tab, .stats-chip, .stats-actions button, .dex-head button { min-height: 40px; }
+.dex-tab i { font-style: normal; }
+#dex-tabs .dex-tab { padding: 2px; font-size: .68rem; line-height: 1.2; }
+#dex-tabs .dex-tab i { display: block; font-size: 1rem; }
+.dex-item .card { cursor: pointer; }
+.dex-item.locked .card { filter: grayscale(.9) brightness(.65); }
+.dex-item.locked .dex-count { opacity: .75; }
+.stats-chip { padding: 4px 9px; }
+.chip-gap { width: 6px; }
+.stats-rows.two { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+.stats-rows.two .stats-row { grid-template-columns: minmax(120px, 1.3fr) 1fr 62px; cursor: default; }
+.attr-rules { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.attr-rules span { padding: 3px 12px; border-radius: 999px; background: #ffffff14; font-weight: 700; }
+.panel.rules { max-width: 720px; }
+@media (max-width: 640px) {
+  #dex-tabs, #dex-attrs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .react-row { grid-template-columns: 104px 76px 1fr; }
+}
+@media (min-width: 561px) { .stats-row, .stats-detail .stats-row { grid-template-columns: minmax(140px, 220px) 1fr 118px; } .stats-row .num { white-space: nowrap; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .dex-panel, .stats-panel { padding: 8px 14px 12px; max-height: calc(100dvh - 16px); }
+  .dex-head .title { font-size: 1.3rem; margin: 0; }
+  #dex-tabs, .stats-tabs { padding: 4px 0 5px; }
+  #dex-desc { margin: 2px 0; font-size: .78rem; }
+  .dex-skill { margin-top: 3px; padding: 3px 10px; }
+  .stats-h { margin: 4px 0 2px; }
+  .stats-panel .sub { font-size: .78rem; }
+  .stats-row { padding: 4px 10px; }
+}
+button.stats-row { min-height: 40px; }

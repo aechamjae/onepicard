@@ -295,6 +295,22 @@
         <li><b>친구와 대결</b>: 둘이서 폰 하나로 번갈아 둡니다. 턴이 끝나면 화면이 가려지니, 폰을 넘긴 뒤 넘겨받은 사람이 누르세요.</li>
         <li><b>난이도</b>: 시작 조건은 모두 같고 AI 실력만 다릅니다. 쉬움은 자주, 보통은 가끔 실수하고, 어려움은 실수가 없으며, 견문색은 상대의 반격까지 내다보고 둡니다.</li>
       </ul>
+      <h3>덱</h3>
+      <ul>
+        <li>덱은 <b>메인 카드 1장</b>과 같은 해적단·공용 카드 29장, 모두 30장입니다. 메인은 <b>뽑기</b>로 모으고, AI와의 대결에서 이기면 뽑기권을 1장 받습니다.</li>
+        <li><b>드래프트</b>는 3장 중 1장씩 골라 만든 덱으로 한 판을 둡니다. 없는 메인도 나옵니다.</li>
+      </ul>
+      <h3>속성, 표식, 반응</h3>
+      <div id="attr-rules" class="attr-rules"></div>
+      <ul>
+        <li>모든 카드에는 <b>속성</b>이 하나 있습니다. 공격이나 카드 효과가 상대 선원에게 닿으면 그 속성의 <b>표식</b>이 묻습니다. 불이 붙으면 불 표식, 얼면 얼음 표식이 묻습니다. 번개는 표식을 남기지 않습니다.</li>
+        <li>표식이 묻은 선원에게 짝이 맞는 다른 속성이 닿으면 <b>반응</b>이 터지고 표식은 사라집니다. 내 카드를 고르면 터질 반응이 적 선원 위에 미리 보입니다.</li>
+      </ul>
+      <div id="react-rules" class="react-rules"></div>
+      <h3>시너지 🔗</h3>
+      <ul>
+        <li>짝인 두 선원이 내 갑판에 함께 있으면 <b>시너지</b>가 터집니다. 시너지마다 한 판에 한 번뿐입니다. 짝이 갑판에 있는 손패에는 🔗가 붙습니다.</li>
+      </ul>
       <h3>키워드</h3>
       <ul id="kw-rules" class="kw-rules"></ul>
       <ul>
@@ -316,6 +332,7 @@
         <button id="dex-close" class="ghost">닫기</button>
       </div>
       <div id="dex-tabs" class="dex-tabs" role="tablist"></div>
+      <div id="dex-attrs" class="dex-tabs" role="tablist"></div>
       <p id="dex-desc" class="sub"></p>
       <div id="dex-cards" class="dex-cards"></div>
     </div>

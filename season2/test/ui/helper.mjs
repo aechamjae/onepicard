@@ -57,8 +57,8 @@ export async function run(name, body) {
     const [a, b] = [JSON.stringify(got), JSON.stringify(want)];
     check(label, a === b, a === b ? '' : `나온 값 ${a}, 바란 값 ${b}`);
   };
-  // 새 브라우저(빈 localStorage)로 게임을 연다. storage로 저장값을, viewport로 화면 크기를 바꾼다.
-  const open = async ({ viewport = PHONE, storage = {}, seen = true } = {}) => {
+  // 새 브라우저(빈 localStorage)로 게임을 연다. storage로 저장값을, viewport로 화면 크기를, files로 src의 파일 내용을 바꾼다.
+  const open = async ({ viewport = PHONE, storage = {}, seen = true, files = {} } = {}) => {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2 });
     ctx.setDefaultTimeout(6000);
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
@@ -67,6 +67,9 @@ export async function run(name, body) {
         const res = await r.fetch();
         await r.fulfill({ response: res, body: `${await res.text()}\n${extra}` });
       });
+    }
+    for (const [file, body] of Object.entries(files)) {
+      await ctx.route(new RegExp(`/season2/src/${file.replace('.', '\\.')}`), (r) => r.fulfill({ contentType: 'text/javascript', body }));
     }
     const page = await ctx.newPage();
     page.on('console', (m) => { if (m.type() === 'error') fails.push(`콘솔 오류: ${m.text()}`); });

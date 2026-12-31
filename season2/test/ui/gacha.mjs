@@ -105,6 +105,7 @@ run('뽑기와 쿠폰', async ({ open, check, eq }) => {
   eq('그만두면 그대로', (await g.save()).tickets, 2);
   await g.click('#mode-list button:has-text("친구")');
   await g.battle(winner);
+  await g.click('#handoff-btn'); await g.waitForTimeout(1000);
   await strike(g);
   await g.waitForSelector('#gameover', { state: 'visible' });
   eq('친구와 대결은 그대로', (await g.save()).tickets, 2);
