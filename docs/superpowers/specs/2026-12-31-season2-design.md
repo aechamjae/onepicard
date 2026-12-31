@@ -1,5 +1,7 @@
 # 원피카 시즌2 설계
 
+상태: **확정** (기획자 승인)
+
 새로 시작하는 세션이 이 문서만 읽고도 이어서 만들 수 있게 정리했다. 기획자가 정한 것과 설계자가 채운 것(**[제안]**)을 구분한다. [제안]은 기획자가 언제든 바꿀 수 있다.
 
 ## 1. 무엇을, 왜
@@ -186,6 +188,10 @@
 이 형식을 바꿔야 하면 이 문서를 먼저 고치고 다른 세션에 알린다.
 
 ```js
+// attrs.js — 속성과 반응표. 엔진과 화면이 함께 쓴다
+ATTRS[attr] = { name, icon }
+REACTIONS[id] = { mark, attr, name, icon, text }     // mark ← attr 방향
+
 // cards.js — 카드
 {
   name, type: 'crew' | 'tactic', cost, atk, hp, art, text, keywords, target,   // 시즌1과 같음
@@ -205,6 +211,7 @@ SYNERGIES = [{ id, a: defId, b: defId, name, text, effect: (g, crewA, crewB) => 
 RECOMMENDED[mainId] = { cards: { defId: 장수 } }   // 일반 29장. 메인은 넣지 않는다
 
 // deck.js — 덱 = { faction, main, cards: { defId: 장수 } }
+mainsOf(factionId)                    // → 메인 defId 배열
 validateDeck(deck)                    // → 문제 문자열 배열. 비어 있으면 통과
 poolFor(factionId)                    // → 넣을 수 있는 일반 카드 defId 배열
 fillDeck(deck)                        // → 추천 덱으로 채운 새 덱
@@ -222,8 +229,11 @@ state.events                          // 직전 applyAction에서 생긴 일. �
 // save.js — 키 's2:save'. 설정값은 's2:difficulty'처럼 따로 저장
 { v: 1, owned: [mainId], allCards: false, freeUsed: [factionId], tickets: 0,
   decks: [{ id, name, faction, main, cards }], draft: null | draft }
-loadSave(), ownsMain(save, id), drawMain(save, factionId, rng), redeem(save, code), addWin(save), resetCollection(save)
-  // save를 바꾸는 함수는 새 save를 돌려주고 저장한다. drawMain은 { save, mainId }를 돌려준다
+loadSave(), ownsMain(save, id), addWin(save), resetCollection(save)
+drawMain(save, factionId, rng)        // → { save, mainId }. 무료를 먼저 쓰고, 못 뽑으면 mainId는 null
+redeem(save, code)                    // → { save, ok }
+putDeck(save, deck), removeDeck(save, id), setDraft(save, draftOrNull)
+  // 바꾸는 함수는 모두 저장까지 하고 새 save를 돌려준다. putDeck은 id가 없으면 새로 붙이고, 해적단에 이미 5개면 save를 그대로 돌려준다
 ```
 
 - 저장 값이 깨졌으면 빈 값으로 시작한다. localStorage를 못 쓰는 환경에서도 게임은 켜져야 한다.
@@ -242,9 +252,9 @@ loadSave(), ownsMain(save, id), drawMain(save, factionId, rng), redeem(save, cod
 
 | 세션 | 맡는 파일 (`season2/` 안) | 할 일 |
 |---|---|---|
-| ① 규칙 | `src/engine.js` `ai.js` `deck.js` `draft.js` `save.js`, 테스트 | 뼈대, 속성·반응·시너지 처리, 덱 검사, 드래프트, 저장, AI |
+| ① 규칙 | `src/attrs.js` `engine.js` `ai.js` `deck.js` `draft.js` `save.js`, 테스트 | 뼈대, 속성·반응·시너지 처리, 덱 검사, 드래프트, 저장, AI |
 | ② 카드 | `src/cards.js` `synergies.js` `decks.js` `conditions.js` `matchups.js`, `tools/` | 메인 초안과 승인, 일반·공용 카드, 시너지, 추천 덱, 밸런스 |
-| ③ 화면 | `index.html` `style.css` `src/ui.js` `fx.js` `stats.js` `notice.js` | 뽑기, 덱 짜기, 드래프트, 대전 화면, 연출, 튜토리얼 |
+| ③ 화면 | `index.html` `style.css` `src/ui.js` `ui-gacha.js` `ui-build.js` `ui-draft.js` `fx.js` `stats.js` `notice.js` | 뽑기, 덱 짜기, 드래프트, 대전 화면, 연출, 튜토리얼 |
 
 1. **①이 뼈대를 먼저 올린다.** 폴더를 복사하고, 10장의 함수와 해적단마다 메인 1종·일반 10종 이상의 임시 카드로 한 판이 끝까지 돌아가게 한다.
 2. 그 뒤 ①②③이 동시에 진행한다. 그동안에도 ②는 메인 초안을 먼저 만들어 승인받을 수 있다.
