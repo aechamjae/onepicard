@@ -4,10 +4,10 @@ import { topFoe, pickFoes } from './cards.js';
 
 export const SYNERGIES = [
   // ── 🔥 불꽃 요리단 ──
-  { id: 'usopp', a: 'usopp', b: 'spicer', name: '필살 초록별', text: '향신료로 자극한 씨앗이 적 갑판에서 한꺼번에 자란다. 모든 적 선원에게 1 피해.', effect: (g) => g.damageAllFoes(1) },
+  { id: 'usopp', a: 'usopp', b: 'spicer', name: '필살 초록섬', text: '향신료로 자극한 씨앗이 적 갑판에서 한꺼번에 자란다. 모든 적 선원에게 1 피해.', effect: (g) => g.damageAllFoes(1) },
   { id: 'sanji', a: 'sanji', b: 'flambe', name: '디아블 잠브', text: '플람베 불로 다리를 달군다. 상디의 공격력 +3.', effect: (g, a) => g.buff(a.uid, 3, 0) },
   { id: 'chopper', a: 'chopper', b: 'herbalist', name: '럼블볼', text: '캐 온 약초로 럼블볼을 만들어 삼킨다. 쵸파에게 공격력 +2, 체력 +2.', effect: (g, a) => g.buff(a.uid, 2, 2) },
-  { id: 'ace', a: 'ace', b: 'sabo', name: '화권', text: '의형제가 다시 나란히 서서 서로를 북돋운다. 두 선원 모두 공격력 +2.', effect: (g, a, b) => { g.buff(a.uid, 2, 0); g.buff(b.uid, 2, 0); } },
+  { id: 'ace', a: 'ace', b: 'sabo', name: '형제의 잔', text: '의형제가 다시 나란히 서서 서로를 북돋운다. 두 선원 모두 공격력 +2.', effect: (g, a, b) => { g.buff(a.uid, 2, 0); g.buff(b.uid, 2, 0); } },
   { id: 'inferno', a: 'inferno', b: 'cook', name: '발라티에', text: '주방장이 나서자 식당 요리사 파티도 칼을 들고 싸운다. 파티가 공격력 +3을 얻고 이번 턴에 바로 공격할 수 있다.', effect: (g, a, b) => { g.buff(b.uid, 3, 0); g.ready(b.uid); } },
 
   // ── 🐙 심해 함대 ──
