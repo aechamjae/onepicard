@@ -144,8 +144,8 @@ const burnTwo = (me, foe) => { foe[0].burning = foe[1].burning = true; };
 const EXPECT = {
   firebomb: { dmg: '1,0,0', burn: 1 },
   cannon: { dmg: '3,0,0' },
-  skewer: [{ dmg: '1,1,0' }, burnTwo],
-  volcano: [{ dmg: '4,4,0' }, burnTwo],
+  skewer: [{ dmg: '2,2,0' }, burnTwo],
+  volcano: [{ dmg: '5,5,0' }, burnTwo],
   grill: { burn: 1 },
   hotpot: { dmg: '1,1,1', burn: 3 },
   fireship: { dmg: '3,0,0' },
@@ -155,17 +155,17 @@ const EXPECT = {
   laundry: { dmg: '1,1,0' },
   tide: { heal: 4 },
   tsunami: { dmg: '3,3,3' },
-  icicle: { dmg: '1,0,0' },
-  icetrap: { dmg: '1,0,0', freeze: 1 },
+  icicle: { dmg: '2,0,0' },
+  icetrap: { dmg: '2,0,0', freeze: 1 },
   icefisher: { draw: 1 },
   blizzard: { dmg: '1,1,1', freeze: 3 },
   lookout: { draw: 1 },
   boltarrow: { dmg: '2,2,0' },
   map: { draw: 2, heal: 2 },
-  overclock: { atk: '3,0' },
+  overclock: { atk: '2,0' },
   thunderdrum: { dmg: '1,0,0' },
   stormship: { dmg: '1,1,1' },
-  bananapeel: { freeze: 1 },
+  bananapeel: { dmg: '1,0,0', freeze: 1 },
   herbalist: { heal: 2 },
   drum: { atk: '1,1', hp: '1,1' },
   vine: { dmg: '1,0,0' },
@@ -226,9 +226,9 @@ test('효과가 있는 카드는 모두 숫자를 확인한다', () => {
   assert.deepEqual(has.filter((id) => !EXPECT[id] && !ELSEWHERE.includes(id)), []);
   for (const id of commons.filter((id) => !has.includes(id))) assert.equal(CARDS[id].text, '', id);
 });
-test('고드름 투척은 얼어붙은 적에게 3 피해', () => {
+test('고드름 투척은 얼어붙은 적에게 4 피해', () => {
   const freeze = (me, foe) => { foe[0].frozen = true; };
-  assert.deepEqual(effectOf('icicle', freeze), { ...NONE, dmg: '3,0,0' });
+  assert.deepEqual(effectOf('icicle', freeze), { ...NONE, dmg: '4,0,0' });
 });
 test('과부하를 받은 선원은 바로 공격할 수 있다', () => {
   const { s, me } = board(['t_steel'], []);
@@ -244,7 +244,7 @@ test('등가교환: 손패를 바쳐야 에드가 커지고 암스트롱이 모�
     pay(); play(s, 'edward');
     pay(); play(s, 'armstrong');
     const ed = s.players[0].board[0];
-    assert.deepEqual([ed.atk, ed.hp], paid ? [5, 6] : [3, 4]);
+    assert.deepEqual([ed.atk, ed.hp], paid ? [6, 7] : [4, 5]);
     assert.deepEqual(foe.map((c) => c.hp), paid ? [8, 8] : [10, 10]);
   }
 });

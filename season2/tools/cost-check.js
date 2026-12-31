@@ -13,7 +13,7 @@ export const KW_VALUE = {
 // 등장·유언·턴 끝 같은 효과의 값(키워드 말고 카드 글에 적힌 효과).
 export const EFFECT = {
   usopp: 2.5, chopper: 2, ace: 4, inferno: 4, spicy: 2, spicer: 1, cook: 1, jinbe: 2, cachalot: 1, abyss: 3, seakraken: 4, tom: 1, smelt: 1, hachi: 2, crocus: 1, ursula: 2, scrat: 3, sid: 2.5, diego: 3, frostqueen: 4, scratte: 2, edward: 2, armstrong: 2, kimblee: 2, alphonse: 1, mustang: 4, winry: 2, jerso: 2, maychang: 1, donkeykong: 2, electivire: 3, wukong: 2, kingkong: 4, banana: 2, coconut: 1, troop: 6, vegapunk: 2, ironman: 2.5, bigben: 4, rewind: 5.95, tinker: 3,
-  lookout: 2, tide: 1, grill: 2, gull: 1, skewer: 1, orangutan: 3,
+  lookout: 2, tide: 1, grill: 2, gull: 1, skewer: 2, orangutan: 3,
 };
 
 // 전술의 효과 값. 기준: 고른 적 1 피해 1.5, 무작위 적 1 피해 1, 모든 적 1 피해 4, 카드 1장 2.5, 선체 회복 1당 0.7,
@@ -22,11 +22,11 @@ export const EFFECT = {
 const T = { aim: 1.5, rand: 1, all: 4, draw: 2.5, heal: 0.7, atk: 1.3, hp: 1, ready: 3, shield: 1, stun: 2.5, burn: 2.5, burnAll: 5, freezeAll: 6, team: 2.5 };
 Object.assign(EFFECT, {
   laundry: 2, icefisher: 2, thunderdrum: 1, stormship: 2.5, herbalist: 1, vine: 1, fireship: 3,
-  firebomb: T.aim + T.burn, cannon: 3 * T.aim, volcano: 6.5, hotpot: T.all + T.burnAll,
+  firebomb: T.aim + T.burn, cannon: 3 * T.aim, volcano: 7, hotpot: T.all + T.burnAll,
   barrel: T.aim + T.draw, anchor: T.stun + T.draw, tsunami: 3 * T.all,
-  icicle: 3, icetrap: T.aim + T.stun, blizzard: T.all + T.freezeAll,
-  boltarrow: 4 * T.rand, map: 2 * T.draw + 2 * T.heal, overclock: 3 * T.atk + T.ready,
-  bananapeel: T.stun, drum: T.team * (T.atk + T.hp), feast: T.team * 2 * T.hp + 3 * T.heal,
+  icicle: 4, icetrap: 2 * T.aim + T.stun, blizzard: T.all + T.freezeAll,
+  boltarrow: 4 * T.rand, map: 2 * T.draw + 2 * T.heal, overclock: 2 * T.atk + T.ready,
+  bananapeel: T.aim + T.stun, drum: T.team * (T.atk + T.hp), feast: T.team * 2 * T.hp + 3 * T.heal,
   amulet: T.shield + T.draw, oil: T.atk + T.draw, supply: 3 * T.heal + T.draw, volley: 2 * T.all,
 });
 
