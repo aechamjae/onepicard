@@ -12,17 +12,8 @@ export const KW_VALUE = {
 
 // 등장·유언·턴 끝 같은 효과의 값(키워드 말고 카드 글에 적힌 효과).
 export const EFFECT = {
-  lookout: 2, powder: 2, gunner: 1, harpoon: 2, tide: 1, pearl: 1, abyss: 3, pinball: 2,
-  lantern: 3, banshee: 1, phantom: 1, spicy: 2, cook: 1, grill: 2, inferno: 4,
-  banana: 2, tamer: 2, kingkong: 4, tinker: 3, iai: 1, sensei: 2, swordsaint: 4,
-  surveyor: 2, compass: 2, guildmaster: 4, admiral: 4, navigator: 2, clipper: 3,
-  pennykid: 2, bodyguard: 1, shady: 2, mercenary: 1, usurer: 3, armsdealer: 1, vaultkeeper: 2, goldcaptain: 2, changer: 1,
-  headnurse: 1, sedative: 2, incisor: 3, chiefsurgeon: 4, anatomist: 2,
-  gull: 1, cachalot: 1, ghostrats: 2, skewer: 1, coconut: 1, orangutan: 3,
-  frostmage: 2, frostqueen: 4, greenapple: 1, cherry: 2, peach: 1, mango: 2, orchardboss: 3, mandarin: 1, lemon: 2,
-  panda: 1, elephant: 2, culturist: 2, mykos: 3, troll: 1,
-  sasha: 1, jean: 1, hange: 2, armin: 2, erwin: 2,
-  fuery: 1, hughes: 1, hawkeye: 3, winry: 3, edward: 2, armstrong: 2, kimblee: 2, mustang: 4,
+  usopp: 2.5, chopper: 2, ace: 4, inferno: 4, spicy: 2, spicer: 1, cook: 1, jinbe: 2, cachalot: 1, abyss: 3, seakraken: 4, tom: 1, smelt: 1, hachi: 2, crocus: 1, ursula: 2, scrat: 3, sid: 2.5, diego: 3, frostqueen: 4, scratte: 2, edward: 2, armstrong: 2, kimblee: 2, alphonse: 1, mustang: 4, winry: 2, jerso: 2, maychang: 1, donkeykong: 2, electivire: 3, wukong: 2, kingkong: 4, banana: 2, coconut: 1, troop: 6, vegapunk: 2, ironman: 2.5, bigben: 4, rewind: 5.95, tinker: 3,
+  lookout: 2, tide: 1, grill: 2, gull: 1, skewer: 1, orangutan: 3,
 };
 
 // 전술의 효과 값. 기준: 고른 적 1 피해 1.5, 무작위 적 1 피해 1, 모든 적 1 피해 4, 카드 1장 2.5, 선체 회복 1당 0.7,

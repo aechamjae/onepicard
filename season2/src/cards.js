@@ -52,8 +52,10 @@ export function strongest(list, score) {
 
 // 적 하나를 고르는 전술: n 피해로 쓰러뜨릴 수 있는 가장 좋은 적, 없으면 공격력 4 이상인 적.
 const killOrBig = (foe, n) => strongest(foe.board.filter((c) => dmg(n, c) >= c.hp), value) || strongest(foe.board.filter((c) => c.atk >= 4), (c) => c.atk);
+// 공격력이 가장 높은 적 선원. 안개·잠항 중이면 뺀다. 없으면 undefined.
+export const topFoe = (g) => g.foe.board.filter((c) => !c.stealth && !c.submerged).sort((a, b) => b.atk - a.atk)[0];
 // 서로 다른 무작위 적 선원 n명의 uid. 적이 모자라면 있는 만큼.
-function pickFoes(g, n) {
+export function pickFoes(g, n) {
   const want = Math.min(n, g.foe.board.length);
   const picked = new Set();
   for (let i = 0; i < 30 && picked.size < want; i++) picked.add(g.randomFoeCrew().uid);
@@ -293,63 +295,245 @@ export const CARDS = {
   },
   turret: { name: '증기 포탑', attr: 'steel', tier: 'common', type: 'crew', cost: 5, atk: 1, hp: 6, art: '🗼', keywords: ['guard', 'grow'], text: '' },
 
-  kraken: { name: '로빈이', attr: 'grass', tier: 'unique', faction: 'monkey', type: 'crew', cost: 8, atk: 7, hp: 9, art: '🗿', keywords: ['guard'], text: '원숭이들이 받드는 정글의 거대 석상.' },
-
-  // ── 심해 함대 ──
-  harpoon: {
-    name: '작살 사수', attr: 'water', tier: 'unique', faction: 'deep', type: 'crew', cost: 3, atk: 3, hp: 3, art: '🔱',
-    text: '등장: 무작위 적 선원에게 2 피해.',
-    onPlay: (g) => { const t = g.randomFoeCrew(); if (t) g.damageCrew(t.uid, 2); },
+  // ── 🔥 불꽃 요리단 ──
+  usopp: {
+    name: '우솝', attr: 'grass', tier: 'main', faction: 'flame', type: 'crew', cost: 4, atk: 3, hp: 4, art: '🎯',
+    text: '씨앗탄을 쏘는 저격수. 등장: 모든 적 선원에게 1 피해.',
+    onPlay: (g) => g.damageAllFoes(1),
   },
-  jelly: { name: '해파리 방벽', attr: 'water', tier: 'unique', faction: 'deep', type: 'crew', cost: 2, atk: 0, hp: 4, art: '🪼', keywords: ['guard'], text: '' },
-  pearl: {
-    name: '진주 마녀', attr: 'water', tier: 'unique', faction: 'deep', type: 'crew', cost: 3, atk: 2, hp: 5, art: '🦪',
-    text: '등장: 무작위 다른 아군 선원에게 체력 +2.',
-    onPlay: (g, self) => { const t = g.randomAllyCrew(self.uid); if (t) g.buff(t.uid, 0, 2); },
+  sanji: {
+    name: '상디', attr: 'fire', tier: 'main', faction: 'flame', type: 'crew', cost: 5, atk: 5, hp: 4, art: '👞', keywords: ['charge', 'scorch'],
+    text: '다리에 불을 두르고 싸우는 요리사.',
   },
-  urchin: { name: '성게 수호병', attr: 'water', tier: 'unique', faction: 'deep', type: 'crew', cost: 3, atk: 1, hp: 5, art: '🦔', keywords: ['guard', 'thorns'], text: '' },
-  abyss: {
-    name: '라분', attr: 'water', tier: 'main', faction: 'deep', type: 'crew', cost: 7, atk: 6, hp: 8, art: '🐋',
-    text: '곶에서 동료를 기다려 온 거대 고래. 내 턴이 끝날 때 보물 1개를 얻는다.',
-    onTurnEnd: (g) => g.gainTreasure(1),
+  chopper: {
+    name: '쵸파', attr: 'grass', tier: 'main', faction: 'flame', type: 'crew', cost: 6, atk: 3, hp: 8, art: '🦌', keywords: ['guard'],
+    text: '약초를 다루는 순록 선의. 내 턴이 끝날 때 내 배의 선체를 2 회복한다.',
+    onTurnEnd: (g) => g.healShip(2),
   },
-
-  // ── 불꽃 요리단 ──
+  ace: {
+    name: '에이스', attr: 'fire', tier: 'main', faction: 'flame', type: 'crew', cost: 7, atk: 5, hp: 6, art: '🤠',
+    text: '불주먹. 등장: 불붙은 적 선원 모두에게 4 피해.',
+    onPlay: (g) => g.foe.board.filter((c) => c.burning).map((c) => c.uid).forEach((uid) => g.damageCrew(uid, 4)),
+  },
+  inferno: {
+    name: '제프', attr: 'fire', tier: 'main', faction: 'flame', type: 'crew', cost: 8, atk: 6, hp: 7, art: '👹', keywords: ['scorch'],
+    text: '바다 위 식당의 주방장. 등장: 모든 적 선원에게 불을 붙인다.',
+    onPlay: (g) => g.burnAllFoes(),
+  },
   spicy: {
     name: '청양고추 폭격수', attr: 'fire', tier: 'unique', faction: 'flame', type: 'crew', cost: 2, atk: 2, hp: 2, art: '🌶️',
     text: '등장: 무작위 적 선원에게 불을 붙인다.',
     onPlay: (g) => { const t = g.randomFoeCrew(); if (t) g.burn(t.uid); },
   },
+  spicer: {
+    name: '향신료 투척꾼', attr: 'grass', tier: 'unique', faction: 'flame', type: 'crew', cost: 2, atk: 2, hp: 2, art: '🧂',
+    text: '등장: 무작위 적 선원에게 1 피해.',
+    onPlay: (g) => { const t = g.randomFoeCrew(); if (t) g.damageCrew(t.uid, 1); },
+  },
   cook: {
-    name: '해적 요리사', attr: 'fire', tier: 'unique', faction: 'flame', type: 'crew', cost: 3, atk: 2, hp: 6, art: '🧑‍🍳',
+    name: '파티', attr: 'grass', tier: 'unique', faction: 'flame', type: 'crew', cost: 3, atk: 2, hp: 5, art: '🧑‍🍳',
     text: '등장: 내 배의 선체를 3 회복한다.',
     onPlay: (g) => g.healShip(3),
   },
-  flambe: { name: '플람베 달인', attr: 'fire', tier: 'unique', faction: 'flame', type: 'crew', cost: 3, atk: 4, hp: 3, art: '🍳', keywords: ['scorch'], text: '' },
-  inferno: {
-    name: '제프', attr: 'fire', tier: 'main', faction: 'flame', type: 'crew', cost: 8, atk: 5, hp: 6, art: '👹', keywords: ['scorch'],
-    text: '불꽃 주방을 지휘하는 화염 주방장. 등장: 모든 적 선원에게 불을 붙인다.',
-    onPlay: (g) => g.burnAllFoes(),
+  flambe: {
+    name: '플람베 달인', attr: 'fire', tier: 'unique', faction: 'flame', type: 'crew', cost: 3, atk: 4, hp: 3, art: '🍳', keywords: ['scorch'],
+    text: '',
+  },
+  sabo: {
+    name: '사보', attr: 'fire', tier: 'unique', faction: 'flame', type: 'crew', cost: 4, atk: 4, hp: 4, art: '🎩', keywords: ['scorch'],
+    text: '',
   },
 
-  // ── 정글 원숭이 무리 ──
-  chimp: { name: '장난꾸러기 원숭이', attr: 'grass', tier: 'unique', faction: 'monkey', type: 'crew', cost: 1, atk: 1, hp: 1, art: '🙉', keywords: ['charge'], text: '' },
-  monkey: { name: '꼬마 원숭이', attr: 'grass', tier: 'token', faction: 'monkey', type: 'crew', cost: 1, atk: 1, hp: 1, art: '🐵', keywords: ['charge'], text: '' },
-  banana: {
-    name: '바나나 상인', attr: 'grass', tier: 'unique', faction: 'monkey', type: 'crew', cost: 2, atk: 2, hp: 2, art: '🍌',
-    text: '등장: 꼬마 원숭이(1/1 돌격) 1마리를 부른다.',
-    onPlay: (g) => g.summon('monkey', 1),
+  // ── 🐙 심해 함대 ──
+  jinbe: {
+    name: '징베', attr: 'water', tier: 'main', faction: 'deep', type: 'crew', cost: 4, atk: 4, hp: 4, art: '🦈',
+    text: '바다의 협객. 등장: 서로 다른 무작위 적 선원 둘에게 1 피해.',
+    onPlay: (g) => pickFoes(g, 2).forEach((uid) => g.damageCrew(uid, 1)),
   },
-  fogmonkey: { name: '안개 원숭이', attr: 'grass', tier: 'unique', faction: 'monkey', type: 'crew', cost: 2, atk: 2, hp: 2, art: '🙊', keywords: ['stealth'], text: '' },
-  tamer: {
-    name: '원숭이 조련사', attr: 'grass', tier: 'unique', faction: 'monkey', type: 'crew', cost: 3, atk: 1, hp: 3, art: '🎩',
-    text: '등장: 다른 아군 선원 모두에게 공격력 +1.',
+  cachalot: {
+    name: '향유고래 순양함', attr: 'water', tier: 'main', faction: 'deep', type: 'crew', cost: 5, atk: 3, hp: 6, art: '🐳', keywords: ['guard'],
+    text: '등장: 내 배의 선체를 3 회복한다.',
+    onPlay: (g) => g.healShip(3),
+  },
+  flotsam: {
+    name: '플로섬과 젯섬', attr: 'bolt', tier: 'main', faction: 'deep', type: 'crew', cost: 6, atk: 5, hp: 6, art: '⚡', keywords: ['double'],
+    text: '바다 마녀를 따르는 전기뱀장어 두 마리.',
+  },
+  abyss: {
+    name: '라분', attr: 'water', tier: 'main', faction: 'deep', type: 'crew', cost: 7, atk: 6, hp: 8, art: '🐋',
+    text: '곶에서 동료를 기다려 온 거대 고래. 내 턴이 끝날 때 보물 1개를 얻는다.',
+    onTurnEnd: (g) => g.gainTreasure(1),
+  },
+  seakraken: {
+    name: '크라켄', attr: 'ice', tier: 'main', faction: 'deep', type: 'crew', cost: 8, atk: 6, hp: 8, art: '🦑',
+    text: '노르웨이와 그린란드 사이 찬 바다의 괴물. 등장: 모든 적 선원에게 2 피해.',
+    onPlay: (g) => g.damageAllFoes(2),
+  },
+  tom: {
+    name: '톰', attr: 'water', tier: 'unique', faction: 'deep', type: 'crew', cost: 4, atk: 3, hp: 5, art: '🔨',
+    text: '어인 조선공. 등장: 내 배의 선체를 3 회복한다.',
+    onPlay: (g) => g.healShip(3),
+  },
+  smelt: {
+    name: '빙어 투창병', attr: 'ice', tier: 'unique', faction: 'deep', type: 'crew', cost: 2, atk: 2, hp: 2, art: '🐟',
+    text: '등장: 무작위 적 선원에게 1 피해.',
+    onPlay: (g) => { const t = g.randomFoeCrew(); if (t) g.damageCrew(t.uid, 1); },
+  },
+  hachi: {
+    name: '하찌', attr: 'water', tier: 'unique', faction: 'deep', type: 'crew', cost: 3, atk: 3, hp: 3, art: '🐙',
+    text: '등장: 무작위 적 선원에게 2 피해.',
+    onPlay: (g) => { const t = g.randomFoeCrew(); if (t) g.damageCrew(t.uid, 2); },
+  },
+  crocus: {
+    name: '크로커스', attr: 'water', tier: 'unique', faction: 'deep', type: 'crew', cost: 3, atk: 2, hp: 5, art: '🌼',
+    text: '등장: 무작위 다른 아군 선원에게 체력 +2.',
+    onPlay: (g, self) => { const t = g.randomAllyCrew(self.uid); if (t) g.buff(t.uid, 0, 2); },
+  },
+  ursula: {
+    name: '우르술라', attr: 'bolt', tier: 'unique', faction: 'deep', type: 'crew', cost: 3, atk: 2, hp: 3, art: '🐚',
+    text: '등장: 공격력이 가장 높은 적 선원의 공격력 -2.',
+    onPlay: (g) => { const t = topFoe(g); if (t) g.buff(t.uid, -2, 0); },
+  },
+
+  // ── ❄️ 아이스 에이지 ──
+  scrat: {
+    name: '스크랫', attr: 'steel', tier: 'main', faction: 'frost', type: 'crew', cost: 4, atk: 3, hp: 3, art: '🐿️',
+    text: '도토리를 박다 빙하를 쪼개는 다람쥐. 등장: 얼어붙은 적 선원 모두에게 3 피해.',
+    onPlay: (g) => g.foe.board.filter((c) => c.frozen).map((c) => c.uid).forEach((uid) => g.damageCrew(uid, 3)),
+  },
+  sid: {
+    name: '시드', attr: 'water', tier: 'main', faction: 'frost', type: 'crew', cost: 5, atk: 4, hp: 5, art: '🦥',
+    text: '녹은 빙하를 미끄러져 내려오는 나무늘보. 등장: 모든 적 선원에게 1 피해.',
+    onPlay: (g) => g.damageAllFoes(1),
+  },
+  diego: {
+    name: '디에고', attr: 'ice', tier: 'main', faction: 'frost', type: 'crew', cost: 6, atk: 5, hp: 5, art: '🐅', keywords: ['charge'],
+    text: '눈밭의 검치호. 등장: 얼어붙은 적 선원 하나마다 카드 1장을 뽑는다(최대 3장).',
+    onPlay: (g) => g.draw(Math.min(3, g.foe.board.filter((c) => c.frozen).length)),
+  },
+  frostqueen: {
+    name: '쿠잔', attr: 'ice', tier: 'main', faction: 'frost', type: 'crew', cost: 7, atk: 5, hp: 6, art: '🚲', keywords: ['chill'],
+    text: '바다를 얼려 자전거로 건너는 전 해군 대장. 등장: 모든 적 선원을 얼린다.',
+    onPlay: (g) => g.freezeAllFoes(),
+  },
+  jarul: {
+    name: '야를', attr: 'ice', tier: 'main', faction: 'frost', type: 'crew', cost: 8, atk: 6, hp: 10, art: '🪓', keywords: ['guard', 'chill'],
+    text: '산수염. 눈 덮인 엘바프의 거인 영웅.',
+  },
+  camel: {
+    name: '캐멀', attr: 'ice', tier: 'unique', faction: 'frost', type: 'crew', cost: 2, atk: 2, hp: 3, art: '🐧', keywords: ['chill'],
+    text: '',
+  },
+  scratte: {
+    name: '스크래티', attr: 'ice', tier: 'unique', faction: 'frost', type: 'crew', cost: 2, atk: 1, hp: 2, art: '🌰',
+    text: '등장: 카드 1장을 뽑는다.',
+    onPlay: (g) => g.draw(1),
+  },
+  shira: {
+    name: '시라', attr: 'ice', tier: 'unique', faction: 'frost', type: 'crew', cost: 3, atk: 3, hp: 2, art: '🐾', keywords: ['charge', 'chill'],
+    text: '',
+  },
+  manny: {
+    name: '매니', attr: 'ice', tier: 'unique', faction: 'frost', type: 'crew', cost: 4, atk: 3, hp: 6, art: '🦣', keywords: ['guard'],
+    text: '',
+  },
+  jorul: {
+    name: '요를', attr: 'water', tier: 'unique', faction: 'frost', type: 'crew', cost: 5, atk: 5, hp: 6, art: '🛡️', keywords: ['guard'],
+    text: '폭포수염.',
+  },
+
+  // ── ⚗️ 국가 연금술사 ──
+  edward: {
+    name: '에드', attr: 'bolt', tier: 'main', faction: 'alchemy', type: 'crew', cost: 4, atk: 3, hp: 4, art: '👏', keywords: ['exchange'],
+    text: '강철의 연금술사. 등가교환: 공격력 +2, 체력 +2.',
+    onPlay: (g, self) => { if (g.exchange()) g.buff(self.uid, 2, 2); },
+  },
+  armstrong: {
+    name: '암스트롱', attr: 'bolt', tier: 'main', faction: 'alchemy', type: 'crew', cost: 5, atk: 4, hp: 5, art: '💪', keywords: ['exchange'],
+    text: '강완의 연금술사. 등가교환: 적 선원 모두에게 2 피해.',
+    onPlay: (g) => { if (g.exchange()) g.damageAllFoes(2); },
+  },
+  kimblee: {
+    name: '킴블리', attr: 'fire', tier: 'main', faction: 'alchemy', type: 'crew', cost: 5, atk: 5, hp: 4, art: '🌺',
+    text: '홍련의 연금술사. 유언: 적 선원 모두에게 2 피해.',
+    onDeath: (g) => g.damageAllFoes(2),
+  },
+  alphonse: {
+    name: '알', attr: 'steel', tier: 'main', faction: 'alchemy', type: 'crew', cost: 6, atk: 3, hp: 8, art: '🩶', keywords: ['guard', 'shield'],
+    text: '속이 빈 갑옷 연금술사. 등장: 돌벽(0/3 수호)을 하나 세운다.',
+    onPlay: (g) => g.summon('stonewall', 1),
+  },
+  mustang: {
+    name: '머스탱', attr: 'fire', tier: 'main', faction: 'alchemy', type: 'crew', cost: 7, atk: 5, hp: 6, art: '❤️‍🔥', keywords: ['scorch'],
+    text: '불꽃의 연금술사. 등장: 적 선원 모두에게 불을 붙인다.',
+    onPlay: (g) => g.burnAllFoes(),
+  },
+  ross: {
+    name: '로스', attr: 'fire', tier: 'unique', faction: 'alchemy', type: 'crew', cost: 2, atk: 2, hp: 3, art: '🪖', keywords: ['guard'],
+    text: '',
+  },
+  winry: {
+    name: '윈리', attr: 'steel', tier: 'unique', faction: 'alchemy', type: 'crew', cost: 3, atk: 2, hp: 3, art: '👩‍🏭',
+    text: '등장: 카드 1장을 뽑는다.',
+    onPlay: (g) => g.draw(1),
+  },
+  hawkeye: {
+    name: '호크아이', attr: 'steel', tier: 'unique', faction: 'alchemy', type: 'crew', cost: 3, atk: 3, hp: 3, art: '👁️', keywords: ['stealth'],
+    text: '',
+  },
+  jerso: {
+    name: '제르소', attr: 'steel', tier: 'unique', faction: 'alchemy', type: 'crew', cost: 3, atk: 2, hp: 3, art: '🐸',
+    text: '등장: 무작위 적 선원 하나는 침에 붙잡혀 다음 턴에 공격할 수 없다.',
+    onPlay: (g) => { const t = g.randomFoeCrew(); if (t) g.freeze(t.uid, 'grab'); },
+  },
+  maychang: {
+    name: '메이', attr: 'bolt', tier: 'unique', faction: 'alchemy', type: 'crew', cost: 3, atk: 2, hp: 4, art: '🐼',
+    text: '등장: 무작위 다른 아군 선원에게 체력 +2.',
+    onPlay: (g, self) => { const t = g.randomAllyCrew(self.uid); if (t) g.buff(t.uid, 0, 2); },
+  },
+
+  // ── 🐒 정글 원숭이 무리 ──
+  donkeykong: {
+    name: '동키콩', attr: 'grass', tier: 'main', faction: 'monkey', type: 'crew', cost: 4, atk: 3, hp: 4, art: '🦍',
+    text: '가슴을 두드리는 정글의 장사. 등장: 다른 아군 선원 모두 공격력 +1.',
     onPlay: (g, self) => { g.buffAll(1, 0); g.buff(self.uid, -1, 0); },
+  },
+  electivire: {
+    name: '에레키블', attr: 'bolt', tier: 'main', faction: 'monkey', type: 'crew', cost: 5, atk: 4, hp: 4, art: '🔌',
+    text: '전기를 모으는 유인원 포켓몬. 등장: 🌿가 묻은 적 선원 모두에게 2 피해.',
+    onPlay: (g) => g.foe.board.filter((c) => c.mark === 'grass').map((c) => c.uid).forEach((uid) => g.damageCrew(uid, 2)),
+  },
+  wukong: {
+    name: '손오공', attr: 'bolt', tier: 'main', faction: 'monkey', type: 'crew', cost: 6, atk: 5, hp: 5, art: '☁️', keywords: ['charge'],
+    text: '제천대성. 등장: 분신으로 꼬마 원숭이(1/1 돌격) 1마리를 부른다.',
+    onPlay: (g) => g.summon('monkey', 1),
   },
   kingkong: {
     name: '거프', attr: 'grass', tier: 'main', faction: 'monkey', type: 'crew', cost: 7, atk: 6, hp: 6, art: '👑',
     text: '정글을 다스리는 원숭이 왕. 등장: 꼬마 원숭이(1/1 돌격) 2마리를 부른다.',
     onPlay: (g) => g.summon('monkey', 2),
+  },
+  kraken: {
+    name: '로빈이', attr: 'grass', tier: 'main', faction: 'monkey', type: 'crew', cost: 8, atk: 7, hp: 9, art: '🗿', keywords: ['guard'],
+    text: '원숭이들이 받드는 정글의 거대 석상.',
+  },
+  chimp: {
+    name: '장난꾸러기 원숭이', attr: 'grass', tier: 'unique', faction: 'monkey', type: 'crew', cost: 1, atk: 1, hp: 1, art: '🙉', keywords: ['charge'],
+    text: '',
+  },
+  banana: {
+    name: '바나나 상인', attr: 'grass', tier: 'unique', faction: 'monkey', type: 'crew', cost: 2, atk: 2, hp: 2, art: '🍌',
+    text: '등장: 꼬마 원숭이(1/1 돌격) 1마리를 부른다.',
+    onPlay: (g) => g.summon('monkey', 1),
+  },
+  elekid: {
+    name: '에레키드', attr: 'bolt', tier: 'unique', faction: 'monkey', type: 'crew', cost: 2, atk: 2, hp: 2, art: '🐒', keywords: ['charge'],
+    text: '',
+  },
+  coconut: {
+    name: '코코넛 투척꾼', attr: 'grass', tier: 'unique', faction: 'monkey', type: 'crew', cost: 3, atk: 2, hp: 4, art: '🥥',
+    text: '등장: 무작위 적 선원에게 1 피해.',
+    onPlay: (g) => { const t = g.randomFoeCrew(); if (t) g.damageCrew(t.uid, 1); },
   },
   troop: {
     name: '원숭이 떼', attr: 'grass', tier: 'unique', faction: 'monkey', type: 'tactic', cost: 3, art: '🙈',
@@ -358,151 +542,57 @@ export const CARDS = {
     ai: (me) => me.board.length <= RULES.boardLimit - 2,
   },
 
-  // ── 태엽 기계단 ──
-  cog: { name: '톱니 일꾼', attr: 'steel', tier: 'unique', faction: 'clock', type: 'crew', cost: 1, atk: 0, hp: 1, art: '🪛', keywords: ['grow'], text: '' },
-  piston: { name: '피스톤 권투봇', attr: 'steel', tier: 'unique', faction: 'clock', type: 'crew', cost: 3, atk: 1, hp: 3, art: '🤖', keywords: ['grow'], text: '' },
-  tinker: {
-    name: '땜장이', attr: 'steel', tier: 'unique', faction: 'clock', type: 'crew', cost: 3, atk: 2, hp: 2, art: '🛠️',
-    text: '등장: 무작위 다른 아군 선원에게 공격력 +2, 체력 +2.',
-    onPlay: (g, self) => { const t = g.randomAllyCrew(self.uid); if (t) g.buff(t.uid, 2, 2); },
+  // ── ⚙️ 태엽 기계단 ──
+  vegapunk: {
+    name: '베가펑크', attr: 'steel', tier: 'main', faction: 'clock', type: 'crew', cost: 4, atk: 3, hp: 4, art: '🧠',
+    text: '천재 과학자. 등장: 아군 성장 선원 모두 공격력 +1, 체력 +1.',
+    onPlay: (g) => g.me.board.filter((c) => hasKw(c, 'grow')).forEach((c) => g.buff(c.uid, 1, 1)),
   },
-  shielddrone: { name: '방패 드론', attr: 'steel', tier: 'unique', faction: 'clock', type: 'crew', cost: 2, atk: 1, hp: 1, art: '🛸', keywords: ['shield', 'grow'], text: '' },
-  golem: { name: '커티프람', attr: 'steel', tier: 'main', faction: 'clock', type: 'crew', cost: 6, atk: 3, hp: 8, art: '🦾', keywords: ['grow'], text: '강철로 몸을 짜 맞춘 골렘.' },
-  blueprint: {
-    name: '설계도', attr: 'steel', tier: 'unique', faction: 'clock', type: 'tactic', cost: 2, art: '📐',
-    text: '카드 2장을 뽑는다. 내 배에 2 피해.',
-    effect: (g) => { g.draw(2); g.damageMyShip(2); },
-    ai: (me) => me.hand.length <= 4 && me.hull > 6,
+  ironman: {
+    name: '아이언맨', attr: 'bolt', tier: 'main', faction: 'clock', type: 'crew', cost: 5, atk: 4, hp: 5, art: '🦸',
+    text: '아크 원자로로 움직이는 강철 슈트. 등장: 모든 적 선원에게 1 피해.',
+    onPlay: (g) => g.damageAllFoes(1),
   },
-
-
-  // ── 심해 함대 (신규) ──
-  cachalot: {
-    name: '향유고래 순양함', attr: 'water', tier: 'unique', faction: 'deep', type: 'crew', cost: 5, atk: 3, hp: 6, art: '🐳', keywords: ['guard'],
-    text: '등장: 내 배의 선체를 3 회복한다.',
-    onPlay: (g) => g.healShip(3),
+  golem: {
+    name: '커티프람', attr: 'steel', tier: 'main', faction: 'clock', type: 'crew', cost: 6, atk: 3, hp: 8, art: '🦾', keywords: ['grow'],
+    text: '강철로 몸을 짜 맞춘 골렘.',
   },
-  pressure: {
-    name: '수압 압착', attr: 'water', tier: 'unique', faction: 'deep', type: 'tactic', cost: 1, art: '💧', target: 'foeCrew',
-    text: '적 선원 하나에게 남은 체력의 절반(올림)만큼 피해.',
-    effect: (g, t) => { const c = g.foe.board.find((c) => c.uid === t); if (c) g.damageCrew(t, Math.ceil(c.hp / 2)); },
-    ai: (me, foe) => strongest(foe.board.filter((c) => c.hp >= 4), (c) => c.hp + c.atk),
+  optimus: {
+    name: '옵티머스 프라임', attr: 'steel', tier: 'main', faction: 'clock', type: 'crew', cost: 7, atk: 6, hp: 7, art: '🚛', keywords: ['charge', 'shield'],
+    text: '트럭으로 변신하는 오토봇 대장.',
   },
-
-  // ── 불꽃 요리단 (신규) ──
-
-  // ── 정글 원숭이 무리 (신규) ──
-  coconut: {
-    name: '코코넛 투척꾼', attr: 'grass', tier: 'unique', faction: 'monkey', type: 'crew', cost: 3, atk: 2, hp: 3, art: '🥥',
-    text: '등장: 무작위 적 선원에게 1 피해.',
-    onPlay: (g) => { const t = g.randomFoeCrew(); if (t) g.damageCrew(t.uid, 1); },
+  bigben: {
+    name: '빅벤', attr: 'steel', tier: 'main', faction: 'clock', type: 'crew', cost: 8, atk: 5, hp: 8, art: '🕰️', keywords: ['guard'],
+    text: '걸어 다니는 시계탑. 등장: 카드 2장을 뽑는다.',
+    onPlay: (g) => g.draw(2),
   },
-
-  // ── 태엽 기계단 (신규) ──
+  cog: {
+    name: '톱니 일꾼', attr: 'steel', tier: 'unique', faction: 'clock', type: 'crew', cost: 1, atk: 0, hp: 1, art: '🪛', keywords: ['grow'],
+    text: '',
+  },
+  shielddrone: {
+    name: '방패 드론', attr: 'bolt', tier: 'unique', faction: 'clock', type: 'crew', cost: 2, atk: 1, hp: 1, art: '🛸', keywords: ['shield', 'grow'],
+    text: '',
+  },
   rewind: {
     name: '태엽 재감기', attr: 'steel', tier: 'unique', faction: 'clock', type: 'tactic', cost: 2, art: '🔄',
     text: '아군 성장 선원 모두 공격력 +1, 체력 +1. 카드 1장을 뽑는다.',
     effect: (g) => { g.me.board.filter((c) => hasKw(c, 'grow')).forEach((c) => g.buff(c.uid, 1, 1)); g.draw(1); },
     ai: (me) => me.board.filter((c) => hasKw(c, 'grow')).length >= 2,
   },
-
-  // ── 아이스 에이지 ── (얼어붙은 적 = 다음 턴 공격 불가 상태인 선원)
-  frostpup: { name: '빙판 견습생', attr: 'ice', tier: 'unique', faction: 'frost', type: 'crew', cost: 2, atk: 2, hp: 4, art: '🐧', keywords: ['chill'], text: '' },
-  frostmage: {
-    name: '서리 무당', attr: 'ice', tier: 'unique', faction: 'frost', type: 'crew', cost: 3, atk: 1, hp: 6, art: '🥶',
-    text: '등장: 공격력이 가장 높은 적 선원 하나를 얼린다.',
-    onPlay: (g) => {
-      const list = g.foe.board.filter((c) => !c.stealth && !c.submerged).sort((a, b) => b.atk - a.atk);
-      if (list.length) g.freeze(list[0].uid);
-    },
+  tinker: {
+    name: '땜장이', attr: 'steel', tier: 'unique', faction: 'clock', type: 'crew', cost: 3, atk: 2, hp: 2, art: '🛠️',
+    text: '등장: 무작위 다른 아군 선원에게 공격력 +2, 체력 +2.',
+    onPlay: (g, self) => { const t = g.randomAllyCrew(self.uid); if (t) g.buff(t.uid, 2, 2); },
   },
-  frostqueen: {
-    name: '쿠잔', attr: 'ice', tier: 'main', faction: 'frost', type: 'crew', cost: 7, atk: 5, hp: 6, art: '🚲', keywords: ['chill'],
-    text: '바다를 얼려 자전거로 건너는 전 해군 대장. 등장: 모든 적 선원을 얼린다.',
-    onPlay: (g) => g.freezeAllFoes(),
-  },
-  shatter: {
-    name: '얼음 깨기', attr: 'ice', tier: 'unique', faction: 'frost', type: 'tactic', cost: 2, art: '🔨',
-    text: '얼어붙은 적 선원 모두에게 3 피해.',
-    effect: (g) => g.foe.board.filter((c) => c.frozen).map((c) => c.uid).forEach((uid) => g.damageCrew(uid, 3)),
-    ai: (me, foe) => foe.board.filter((c) => c.frozen).length >= 2 || foe.board.some((c) => c.frozen && dmg(3, c) >= c.hp && value(c) >= 5),
+  bumblebee: {
+    name: '범블비', attr: 'steel', tier: 'unique', faction: 'clock', type: 'crew', cost: 3, atk: 3, hp: 3, art: '🚗', keywords: ['charge'],
+    text: '',
   },
 
-  // ── 아이스 에이지 (추가) ──
-  iceseal: { name: '얼음 물범', attr: 'ice', tier: 'unique', faction: 'frost', type: 'crew', cost: 3, atk: 2, hp: 5, art: '🦭', keywords: ['guard', 'chill'], text: '' },
-
-  // ── 국가 연금술사 ──
-  hayate: { name: '하야테', attr: 'bolt', tier: 'unique', faction: 'alchemy', type: 'crew', cost: 1, atk: 2, hp: 1, art: '🐕', keywords: ['charge'], text: '' },
-  fuery: {
-    name: '퓨리', attr: 'bolt', tier: 'unique', faction: 'alchemy', type: 'crew', cost: 1, atk: 1, hp: 2, art: '📻', keywords: ['exchange'],
-    text: '등가교환: 카드 1장을 뽑는다.',
-    onPlay: (g) => { if (g.exchange()) g.draw(1); },
-  },
-  havoc: { name: '하보크', attr: 'bolt', tier: 'unique', faction: 'alchemy', type: 'crew', cost: 2, atk: 3, hp: 3, art: '🚬', text: '' },
-  falman: { name: '팔만', attr: 'bolt', tier: 'unique', faction: 'alchemy', type: 'crew', cost: 2, atk: 1, hp: 3, art: '📚', text: '' },
-  hughes: {
-    name: '휴즈', attr: 'bolt', tier: 'unique', faction: 'alchemy', type: 'crew', cost: 2, atk: 1, hp: 4, art: '📸', keywords: ['guard'],
-    text: '유언: 카드 1장을 뽑는다.',
-    onDeath: (g) => g.draw(1),
-  },
-  hawkeye: {
-    name: '호크아이', attr: 'bolt', tier: 'unique', faction: 'alchemy', type: 'crew', cost: 3, atk: 2, hp: 3, art: '👁️',
-    text: '등장: 공격력이 가장 높은 적 선원에게 2 피해. 아군 연금술사가 있으면 4 피해.',
-    onPlay: (g, self) => {
-      const t = g.foe.board.filter((c) => !c.stealth && !c.submerged && !CARDS[c.defId].noAttack).sort((a, b) => b.atk - a.atk)[0];
-      if (t) g.damageCrew(t.uid, g.me.board.some((c) => c.uid !== self.uid && CARDS[c.defId].alchemist) ? 4 : 2);
-    },
-  },
-  winry: {
-    name: '윈리', attr: 'bolt', tier: 'unique', faction: 'alchemy', type: 'crew', cost: 3, atk: 2, hp: 3, art: '👩‍🏭',
-    text: '등장: 오토메일 정비. 에드에게, 없으면 공격력이 가장 높은 다른 아군 선원에게 공격력 +1, 체력 +2.',
-    onPlay: (g, self) => {
-      const others = g.me.board.filter((c) => c.uid !== self.uid && !CARDS[c.defId].noAttack);
-      const t = others.find((c) => c.defId === 'edward') || others.sort((a, b) => b.atk - a.atk)[0];
-      if (t) g.buff(t.uid, 1, 2);
-    },
-  },
-  breda: { name: '브레다', attr: 'bolt', tier: 'unique', faction: 'alchemy', type: 'crew', cost: 3, atk: 2, hp: 4, art: '🍔', keywords: ['guard'], text: '' },
-  edward: {
-    name: '에드', attr: 'bolt', tier: 'unique', faction: 'alchemy', type: 'crew', cost: 4, atk: 3, hp: 4, art: '👏', keywords: ['exchange'], alchemist: true,
-    text: '강철의 연금술사. 등가교환: 공격력 +2, 체력 +2.',
-    onPlay: (g, self) => { if (g.exchange()) g.buff(self.uid, 2, 2); },
-  },
-  armstrong: {
-    name: '암스트롱', attr: 'bolt', tier: 'unique', faction: 'alchemy', type: 'crew', cost: 5, atk: 4, hp: 5, art: '💪', keywords: ['exchange'], alchemist: true,
-    text: '강완의 연금술사. 등가교환: 적 선원 모두에게 2 피해.',
-    onPlay: (g) => { if (g.exchange()) g.damageAllFoes(2); },
-  },
-  kimblee: {
-    name: '킴블리', attr: 'bolt', tier: 'unique', faction: 'alchemy', type: 'crew', cost: 5, atk: 4, hp: 3, art: '🌺', alchemist: true,
-    text: '홍련의 연금술사. 유언: 적 선원 모두에게 2 피해.',
-    onDeath: (g) => g.damageAllFoes(2),
-  },
-  mustang: {
-    name: '머스탱', attr: 'bolt', tier: 'main', faction: 'alchemy', type: 'crew', cost: 7, atk: 5, hp: 6, art: '❤️‍🔥', keywords: ['scorch'], alchemist: true,
-    text: '불꽃의 연금술사. 등장: 적 선원 모두에게 불을 붙인다.',
-    onPlay: (g) => g.burnAllFoes(),
-  },
-  stonewall: { name: '돌벽', attr: 'bolt', tier: 'token', faction: 'alchemy', type: 'crew', cost: 0, atk: 0, hp: 3, art: '🗻', keywords: ['guard'], text: '' },
-  circle: {
-    name: '연성진', attr: 'bolt', tier: 'unique', faction: 'alchemy', type: 'tactic', cost: 2, art: '🔯', keywords: ['exchange'],
-    text: '등가교환: 카드 2장을 뽑는다.',
-    effect: (g) => { if (g.exchange()) g.draw(2); },
-    ai: (me) => me.hand.length <= 6 && me.hand.some((c) => c.defId !== 'coin'),
-  },
-  stonepiece: {
-    name: '현자의 돌 조각', attr: 'bolt', tier: 'unique', faction: 'alchemy', type: 'tactic', cost: 0, art: '🔻', keywords: ['material'],
-    text: '이번 턴에 바람 +1. 재료: 버려지면 무작위 적 선원에게 2 피해(없으면 적 배에 2 피해).',
-    effect: (g) => g.gainWind(1),
-    onDiscard: (g) => { const t = g.randomFoeCrew(); if (t) g.damageCrew(t.uid, 2); else g.damageFoeShip(2); },
-    ai: () => false,
-  },
-  philostone: {
-    name: '현자의 돌', attr: 'bolt', tier: 'unique', faction: 'alchemy', type: 'tactic', cost: 3, art: '🔴', target: 'allyCrew',
-    text: '아군 선원 하나에게 공격력 +4, 체력 +4. 내 배에 4 피해.',
-    effect: (g, t) => { g.buff(t, 4, 4); g.damageMyShip(4); },
-    ai: (me) => me.hull > 8 && strongest(me.board, (c) => c.atk),
-  },
+  // ── 토큰 ──
+  monkey: { name: '꼬마 원숭이', attr: 'grass', tier: 'token', faction: 'monkey', type: 'crew', cost: 1, atk: 1, hp: 1, art: '🐵', keywords: ['charge'], text: '' },
+  stonewall: { name: '돌벽', attr: 'steel', tier: 'token', faction: 'alchemy', type: 'crew', cost: 0, atk: 0, hp: 3, art: '🗻', keywords: ['guard'], text: '' },
 };
 
 // skill: 리더 스킬. 한 턴에 한 번, 바람을 써서 쓴다.
@@ -560,10 +650,10 @@ export const FACTIONS = {
   alchemy: {
     name: '국가 연금술사',
     emblem: '⚗️',
-    desc: '등가교환형. 손패를 재료로 바쳐 카드를 강화하고, 연금술사와 부하들이 함께 싸운다.',
+    desc: '등가교환형. 손패를 바쳐 카드를 강화하고, 연금술사와 동료들이 함께 싸운다.',
     skill: {
       name: '손뼉 연성', art: '🏛️', cost: 3, summons: true, discards: true,
-      text: '손패에서 재료 카드를 먼저, 없으면 가장 싼 카드 1장을 버리고 돌벽(0/3 수호)을 세운다.',
+      text: '손패에서 가장 싼 카드 1장을 버리고 돌벽(0/3 수호)을 세운다.',
       effect: (g) => { if (g.exchange()) g.summon('stonewall', 1); },
     },
   },
