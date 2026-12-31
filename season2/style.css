@@ -1041,3 +1041,9 @@ a.ghost { font-family: var(--display); border-radius: 999px; color: var(--ink); 
   .stats-row { padding: 4px 10px; }
 }
 button.stats-row { min-height: 40px; }
+
+/* ── 튜토리얼 ── */
+#toast { z-index: 46; }
+.coach-bubble button { min-height: 40px; }
+.coach-bubble .doit { margin-top: 0; }
+@media (max-height: 520px) { .coach-bubble { width: min(320px, calc(100vw - 24px)); padding: 9px 12px 8px; font-size: .82rem; line-height: 1.42; } .coach-bubble .nav { margin-top: 5px; } }
