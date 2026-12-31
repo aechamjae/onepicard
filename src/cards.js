@@ -29,6 +29,9 @@ export const KEYWORDS = {
   titan: { name: '거인화', desc: '처음 쓰러지면 카드에 적힌 거인이 되어 그 자리에서 다시 일어난다(쓰러진 것으로 치지 않는다).' },
   exchange: { name: '등가교환', desc: '낼 때 손패에서 재료 카드를 먼저, 없으면 가장 싼 카드 1장을 버리고 추가 효과를 낸다. 행운의 동전은 버리지 않는다. 버릴 카드가 없으면 추가 효과도 없다.' },
   material: { name: '재료', desc: '등가교환으로 버려지면 카드에 적힌 효과가 터진다.' },
+  awaken: { name: '각성', desc: '피해를 받고 살아남으면 한 번만 공격력 +2. 그 피해를 받은 싸움의 반격에는 더해지지 않는다.' },
+  onepunch: { name: '원펀치', desc: '공격해서 피해를 준 적 선원은 남은 체력과 상관없이 쓰러진다. 보호막은 뚫지 못하고, 망령과 거인화는 다시 일어난다.' },
+  evolve: { name: '진화', desc: '이번 판에 같은 이름의 카드를 손에서 낸 적이 있으면, 카드에 적힌 진화한 모습으로 나온다.' },
   spore: { name: '포자', desc: '쓰러지면 적 갑판에 포자(0/1, 공격 불가)를 심는다. 포자는 첫 턴엔 자리만 차지하고, 두 번째로 주인의 턴이 끝날 때 그 배에 1 피해를 주고 시든다. 한 갑판에 3개까지. 갑판이 가득 차도 선원을 낼 수 있고, 그때 포자 하나를 밟아 없애며 그 선원이 1 피해를 받는다.' },
 };
 
@@ -1012,6 +1015,129 @@ export const CARDS = {
     text: '아군 선원 하나에게 공격력 +4, 체력 +4. 내 배에 4 피해.',
     effect: (g, t) => { g.buff(t, 4, 4); g.damageMyShip(4); },
   },
+
+  // ── 히어로 협회 ──
+  tanktiger: { name: '탱크톱 타이거', type: 'crew', cost: 1, atk: 1, hp: 2, art: '🎽', keywords: ['awaken'], text: '' },
+  mumen: { name: '무면허 라이더', type: 'crew', cost: 2, atk: 1, hp: 3, art: '🚴', keywords: ['guard', 'awaken'], text: '' },
+  king: {
+    name: '킹', type: 'crew', cost: 3, atk: 1, hp: 4, art: '🎮',
+    text: '등장: 킹 엔진이 울려, 공격력이 가장 높은 적 선원이 겁먹고 다음 턴에 공격하지 못한다.',
+    onPlay: (g) => {
+      const list = g.foe.board.filter((c) => !c.stealth && !c.submerged && !CARDS[c.defId].noAttack).sort((a, b) => b.atk - a.atk);
+      if (list.length) g.freeze(list[0].uid, 'fear');
+    },
+  },
+  zombieman: { name: '좀비맨', type: 'crew', cost: 3, atk: 2, hp: 3, art: '🩸', keywords: ['ghost'], text: '' },
+  childemperor: {
+    name: '동제', type: 'crew', cost: 3, atk: 2, hp: 3, art: '🎒',
+    text: '등장: 무작위 다른 아군 선원에게 보호막을 씌운다. 카드 1장을 뽑는다.',
+    onPlay: (g, self) => { const a = g.randomAllyCrew(self.uid); if (a) g.shield(a.uid); g.draw(1); },
+  },
+  metalbat: { name: '금속 배트', type: 'crew', cost: 4, atk: 3, hp: 5, art: '🏏', keywords: ['awaken'], rage: 3, text: '기합: 피해를 받고 살아남을 때마다 공격력 +1(최대 3번).' },
+  genos: {
+    name: '제노스', type: 'crew', cost: 4, atk: 3, hp: 5, art: '🦿', keywords: ['awaken'],
+    text: '등장: 소각포로 적 선원 모두에게 1 피해.',
+    onPlay: (g) => g.damageAllFoes(1),
+  },
+  fubuki: {
+    name: '후부키', type: 'crew', cost: 4, atk: 3, hp: 4, art: '🍃',
+    text: '등장: 다른 아군 선원 모두에게 체력 +1.',
+    onPlay: (g, self) => g.me.board.filter((c) => c.uid !== self.uid).forEach((c) => g.buff(c.uid, 0, 1)),
+  },
+  atomicsamurai: { name: '아토믹 사무라이', type: 'crew', cost: 6, atk: 6, hp: 6, art: '⚔️', keywords: ['slash'], text: 'S급 4위. 눈 깜짝할 사이에 베어 낸다.' },
+  tatsumaki: {
+    name: '타츠마키', type: 'crew', cost: 7, atk: 5, hp: 5, art: '🌪️',
+    text: '등장: 적 선원 모두에게 2 피해.',
+    onPlay: (g) => g.damageAllFoes(2),
+  },
+  saitama: { name: '사이타마', type: 'crew', cost: 8, atk: 6, hp: 8, art: '👨‍🦲', keywords: ['onepunch', 'shield'], text: '취미로 히어로를 하는 사람.' },
+  normalpunch: {
+    name: '연속 보통 펀치', type: 'tactic', cost: 2, art: '👊',
+    text: '무작위 적 선원에게 1 피해를 네 번.',
+    effect: (g) => { for (let i = 0; i < 4; i++) { const t = g.randomFoeCrew(); if (t) g.damageCrew(t.uid, 1); } },
+  },
+  willpower: {
+    name: '불굴의 의지', type: 'tactic', cost: 1, art: '🦸', target: 'allyCrew',
+    text: '아군 선원 하나에게 체력 +2와 각성을 준다.',
+    effect: (g, t) => { g.buff(t, 0, 2); g.grant(t, 'awaken'); },
+  },
+
+  // ── 클래시 로얄 ──
+  goblin: { name: '고블린', type: 'crew', cost: 1, atk: 2, hp: 1, art: '🧌', keywords: ['charge'], text: '' },
+  knight: { name: '기사', type: 'crew', cost: 3, atk: 3, hp: 4, art: '🗡️', keywords: ['evolve'], evolve: 'evoknight', text: '진화: 진화 기사(4/6).' },
+  evoknight: { name: '진화 기사', type: 'crew', cost: 3, atk: 4, hp: 6, art: '⚜️', token: true, text: '' },
+  archer: {
+    name: '아처', type: 'crew', cost: 3, atk: 2, hp: 2, art: '🏹', keywords: ['evolve'], evolve: 'evoarcher',
+    text: '등장: 아처(2/2) 1명이 함께 나온다. 진화: 진화 아처(3/3).',
+    onPlay: (g) => g.summon('archermate', 1),
+  },
+  archermate: { name: '아처', type: 'crew', cost: 1, atk: 2, hp: 2, art: '🏹', token: true, text: '' },
+  evoarcher: {
+    name: '진화 아처', type: 'crew', cost: 3, atk: 3, hp: 3, art: '💘', token: true,
+    text: '등장: 아처(2/2) 1명이 함께 나온다.',
+    onPlay: (g) => g.summon('archermate', 1),
+  },
+  skeletonarmy: {
+    name: '해골 군대', type: 'crew', cost: 3, atk: 1, hp: 1, art: '☠️',
+    text: '등장: 해골(1/1) 2마리가 함께 나온다.',
+    onPlay: (g) => g.summon('skeleton', 2),
+  },
+  skeleton: { name: '해골', type: 'crew', cost: 0, atk: 1, hp: 1, art: '💀', token: true, text: '' },
+  demolisher: {
+    name: '고블린 데몰리셔', type: 'crew', cost: 4, atk: 3, hp: 4, art: '💣',
+    text: '등장: 무작위 적 선원에게 1 피해. 유언: 폭탄을 안고 돌진해 적 배에 3 피해.',
+    onPlay: (g) => { const t = g.randomFoeCrew(); if (t) g.damageCrew(t.uid, 1); },
+    onDeath: (g) => g.damageFoeShip(3),
+  },
+  musketeer: {
+    name: '머스킷병', type: 'crew', cost: 4, atk: 3, hp: 3, art: '💂‍♀️', keywords: ['evolve'], evolve: 'evomusketeer',
+    text: '등장: 무작위 적 선원에게 2 피해. 진화: 진화 머스킷병(4/4).',
+    onPlay: (g) => { const t = g.randomFoeCrew(); if (t) g.damageCrew(t.uid, 2); },
+  },
+  evomusketeer: {
+    name: '진화 머스킷병', type: 'crew', cost: 4, atk: 4, hp: 4, art: '🎯', token: true,
+    text: '등장: 무작위 적 선원에게 2 피해.',
+    onPlay: (g) => { const t = g.randomFoeCrew(); if (t) g.damageCrew(t.uid, 2); },
+  },
+  valkyrie: {
+    name: '발키리', type: 'crew', cost: 4, atk: 3, hp: 4, art: '🪓',
+    text: '등장: 적 선원 모두에게 1 피해.',
+    onPlay: (g) => g.damageAllFoes(1),
+  },
+  hogrider: { name: '호그 라이더', type: 'crew', cost: 4, atk: 4, hp: 4, art: '🐗', keywords: ['charge', 'sneak'], text: '' },
+  megaknight: {
+    name: '메가나이트', type: 'crew', cost: 7, atk: 5, hp: 6, art: '🔨',
+    text: '등장: 하늘에서 뛰어내려 적 선원 모두에게 2 피해.',
+    onPlay: (g) => g.damageAllFoes(2),
+  },
+  pekka: { name: '페카', type: 'crew', cost: 7, atk: 7, hp: 7, art: '😈', text: '' },
+  royalgolem: {
+    name: '골렘', type: 'crew', cost: 8, atk: 6, hp: 8, art: '🪨',
+    text: '유언: 골렘 조각(2/2) 2개로 쪼개진다.',
+    onDeath: (g) => g.summon('golemite', 2),
+  },
+  golemite: { name: '골렘 조각', type: 'crew', cost: 1, atk: 2, hp: 2, art: '🪨', token: true, text: '' },
+  thelog: {
+    name: '통나무', type: 'tactic', cost: 2, art: '🪵',
+    text: '적 선원 모두에게 1 피해.',
+    effect: (g) => g.damageAllFoes(1),
+  },
+  fireball: {
+    name: '파이어볼', type: 'tactic', cost: 4, art: '🔥', target: 'foeCrew',
+    text: '적 선원 하나에게 4 피해. 적 배에 2 피해.',
+    effect: (g, t) => { g.damageCrew(t, 4); g.damageFoeShip(2); },
+  },
+  goblinbarrel: {
+    name: '고블린 통', type: 'tactic', cost: 3, art: '🛢️',
+    text: '돌격하는 고블린(2/1) 2마리를 적 배 앞에 던져 넣는다.',
+    effect: (g) => g.summon('goblin', 2),
+  },
+};
+
+// 토큰(불려 나오는 카드)이 어느 해적단 것인지. 도감과 CARDS.md가 함께 쓴다.
+export const TOKEN_HOME = {
+  spirit: 'ghost', monkey: 'monkey', spore: 'mush', bunny: 'zoo', blueberry: 'fruit', colossal: 'scout', attacktitan: 'scout', stonewall: 'alchemy',
+  evoknight: 'royale', archermate: 'royale', evoarcher: 'royale', skeleton: 'royale', evomusketeer: 'royale', golemite: 'royale',
 };
 
 // 공용 카드: 여러 해적단이 함께 쓰는 카드. 덱마다 공용 카드는 5장, 나머지 25장은 그 해적단 고유 카드로 채운다.
@@ -1205,5 +1331,27 @@ export const FACTIONS = {
       effect: (g) => { if (g.exchange()) g.summon('stonewall', 1); },
     },
     deck: { hayate: 1, fuery: 2, havoc: 2, falman: 2, hughes: 2, hawkeye: 2, winry: 2, breda: 2, edward: 2, armstrong: 1, kimblee: 1, mustang: 1, circle: 2, stonepiece: 2, philostone: 1, cannon: 1, supply: 1, veteran: 1, carpenter: 1, lookout: 1 },
+  },
+  hero: {
+    name: '히어로 협회',
+    emblem: '👊',
+    desc: '역전형. 맞고도 버티면 각성해 강해지고, 끝판에 사이타마가 나와 원펀치로 끝낸다.',
+    skill: {
+      name: '히어로 훈련', art: '🏋️', cost: 3, target: 'allyCrew',
+      text: '아군 선원 하나에게 공격력 +1, 체력 +1.',
+      effect: (g, t) => g.buff(t, 1, 1),
+    },
+    deck: { tanktiger: 3, mumen: 3, king: 2, zombieman: 2, childemperor: 2, metalbat: 2, genos: 2, fubuki: 2, atomicsamurai: 1, tatsumaki: 1, saitama: 1, normalpunch: 2, willpower: 2, cannon: 1, supply: 1, veteran: 1, carpenter: 1, lookout: 1 },
+  },
+  royale: {
+    name: '클래시 로얄',
+    emblem: '👑',
+    desc: '순환형. 덱을 돌려 같은 카드를 두 번째로 내면 진화한 모습으로 나온다. 떼로 몰아치고 큰 유닛으로 마무리한다.',
+    skill: {
+      name: '카드 순환', art: '🔁', cost: 1, cycles: true,
+      text: '손패에서 가장 비싼 카드 1장을 덱 맨 아래에 넣고 카드 1장을 뽑는다. 행운의 동전은 넣지 않는다.',
+      effect: (g) => g.cycle(),
+    },
+    deck: { goblin: 2, knight: 3, archer: 3, skeletonarmy: 2, demolisher: 2, musketeer: 2, valkyrie: 2, hogrider: 2, megaknight: 1, pekka: 1, royalgolem: 1, thelog: 1, fireball: 1, goblinbarrel: 2, cannon: 1, supply: 1, veteran: 1, carpenter: 1, lookout: 1 },
   },
 };

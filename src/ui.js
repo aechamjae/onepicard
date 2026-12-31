@@ -1,5 +1,5 @@
 // 화면 그리기, 연출, 입력 처리. 규칙 판단은 모두 engine.js에 맡긴다.
-import { CARDS, FACTIONS, KEYWORDS, COMMON } from './cards.js';
+import { CARDS, FACTIONS, KEYWORDS, COMMON, TOKEN_HOME } from './cards.js';
 import { RULES, STUN, createGame, applyAction, canPlay, canUseSkill, costOf, legalAttackTargets, hasKeyword, targetable } from './engine.js';
 import { aiNextAction } from './ai.js';
 import { DIFFICULTIES } from './difficulty.js';
@@ -160,6 +160,7 @@ function statusIcons(card) {
   if (card.burning) icons.push('<span title="불붙음: 턴 시작마다 피해">🔥</span>');
   if (card.revived) icons.push('<span title="망령으로 되살아남">👻</span>');
   if (card.submerged) icons.push('<span title="잠항 중: 공격·대상 지정 불가">🌊</span>');
+  if (card.awakened) icons.push('<span title="각성함: 공격력이 올랐다">💢</span>');
   if (card.grown) icons.push(`<span title="성장">⚙${card.grown}</span>`);
   return icons.length ? `<div class="status">${icons.join('')}</div>` : '';
 }
@@ -510,6 +511,8 @@ async function act(action) {
     // 미리 눌러 둔 대상이 그사이 쓰러졌으면, 공격자는 고른 채로 두고 새 대상만 누르게 한다.
     selected = a?.canAttack ? { kind: 'attacker', uid: a.uid } : null;
   }
+  // 연출 중에 고른 선원이 반격 등으로 쓰러졌으면 선택을 푼다.
+  if (selected?.kind === 'attacker' && !state.players[ME].board.some((c) => c.uid === selected.uid)) selected = null;
   render();
 }
 
@@ -641,6 +644,7 @@ function inspect(card, pi, factionId = state.players[pi].factionId) {
   if (card.burning) kws.push(`<li><b>🔥 불붙음</b> 주인의 턴이 시작될 때마다 ${RULES.burnDamage} 피해.</li>`);
   if (card.revived) kws.push('<li><b>👻 되살아남</b> 이미 한 번 되살아났다.</li>');
   if (card.submerged) kws.push('<li><b>🌊 잠항 중</b> 내 다음 턴이 올 때까지 공격하거나 대상으로 고를 수 없다.</li>');
+  if (card.awakened) kws.push('<li><b>💢 각성함</b> 피해를 버텨 내고 공격력이 올랐다(다시 각성하지 않는다).</li>');
   if (card.grown) kws.push(`<li><b>⚙ 성장 ${card.grown}</b> 태엽이 감겨 강해졌다.</li>`);
   if (kws.length) box.insertAdjacentHTML('beforeend', `<ul class="kw-list">${kws.join('')}</ul>`);
   const ov = $('inspect');
@@ -730,8 +734,7 @@ function openDex() {
   const owners = {};
   for (const [f, { deck }] of Object.entries(FACTIONS)) for (const id of Object.keys(deck)) (owners[id] ??= []).push(f);
   const home = (id) => (COMMON.has(id) || owners[id]?.length !== 1 ? 'neutral' : owners[id][0]);
-  const tokenHome = { spirit: 'ghost', monkey: 'monkey', spore: 'mush', bunny: 'zoo', blueberry: 'fruit', colossal: 'scout', attacktitan: 'scout', stonewall: 'alchemy' };
-  const ids = Object.keys(CARDS).filter((id) => id !== 'coin' && (tokenHome[id] ?? home(id)) === dexTab)
+  const ids = Object.keys(CARDS).filter((id) => id !== 'coin' && (TOKEN_HOME[id] ?? home(id)) === dexTab)
     .sort((a, b) => CARDS[a].cost - CARDS[b].cost);
   const skill = FACTIONS[dexTab]?.skill;
   $('dex-desc').innerHTML = dexTab === 'neutral'
@@ -1002,7 +1005,7 @@ const TUT_STEPS = [
   { el: '#fx-btn', title: '연출 켬/끔', text: '해적단마다 다른 공격 연출을 켜고 끌 수 있어요. 끄면 카드가 가볍게 돌진만 해서 더 빨리 진행돼요.' },
   { el: '#home-btn', title: '홈', text: '이 판을 그만두고 시작 화면으로 돌아가요.' },
   { title: '키워드와 규칙', text: '키워드는 30가지쯤 있어요. 카드를 누르면 그 카드의 키워드 설명이 같이 나오고, 「규칙」에서 전체 목록을 볼 수 있어요. 후공은 카드 1장과 행운의 동전(그 턴 바람 +1)을 더 받아요. 덱이 다 떨어지면 카드를 뽑을 때마다 선체 피해가 점점 커져요.' },
-  { title: '시작 화면에서 더 알아보기', text: '해적단은 17개이고 저마다 싸우는 방식이 달라요. 시작 화면의 📖 카드 도감에서 모든 카드를, 📊 승률·상성에서 내 전적과 해적단끼리의 상성을 볼 수 있어요. 난이도(쉬움~견문색), 상대 해적단, 선공·후공을 고를 수 있고, 👥 친구와 대결로 폰 하나를 번갈아 둘 수도 있어요.' },
+  { title: '시작 화면에서 더 알아보기', text: '해적단은 19개이고 저마다 싸우는 방식이 달라요. 시작 화면의 📖 카드 도감에서 모든 카드를, 📊 승률·상성에서 내 전적과 해적단끼리의 상성을 볼 수 있어요. 난이도(쉬움~견문색), 상대 해적단, 선공·후공을 고를 수 있고, 👥 친구와 대결로 폰 하나를 번갈아 둘 수도 있어요.' },
   { title: '준비 끝!', text: '이제 이 판을 끝까지 둬 보세요. 쉬운 AI라 편하게 연습할 수 있어요. 행운을 빌어요, 선장님!', last: true },
 ];
 

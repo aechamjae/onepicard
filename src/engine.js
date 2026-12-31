@@ -10,6 +10,7 @@ export const RULES = {
   startHand: 4,
   burnDamage: 2,
   growLimit: 2,
+  awakenAtk: 2, // 각성으로 오르는 공격력
   discountLimit: 2,
   ripenLimit: 2,
   sporeLimit: 3, // 한 갑판에 심을 수 있는 포자 수
@@ -39,6 +40,7 @@ function makePlayer(name, factionId, isAI, rng, hull) {
     name, factionId, isAI,
     hull, maxHull: hull, treasure: 0,
     maxWind: 0, wind: 0, fatigue: 0, skillUsed: false, discount: 0, played: 0,
+    deployed: [], // 이번 판에 손에서 낸 진화 카드(defId)
     deck: buildDeck(factionId, rng), hand: [], board: [],
   };
 }
@@ -135,6 +137,10 @@ function checkWinner(s) {
 
 // 쓰러진 선원을 치운다. 망령은 한 번 되살아나고, 거인화 선원은 그 자리에서 거인이 되며, 유언(onDeath)은 치운 뒤에 발동한다.
 function removeDead(s) {
+  for (const c of s.players.flatMap((p) => p.board)) {
+    if (c.roused && c.hp > 0) log(s, `💢 「${CARDS[c.defId].name}」이(가) 버텨 내고 강해졌다! (공격력 +${c.roused})`);
+    c.roused = 0;
+  }
   const titans = []; // [플레이어, 새로 일어난 거인]
   s.players.forEach((p, pi) => {
     const dead = [];
@@ -250,6 +256,7 @@ export const STUN = {
   slip: { icon: '🍌', name: '미끄러짐', verb: '바나나 껍질에 미끄러졌다' },
   sleep: { icon: '💤', name: '마취됨', verb: '마취되어 잠들었다' },
   grab: { icon: '🪢', name: '붙잡힘', verb: '붙잡혔다' },
+  fear: { icon: '😨', name: '겁먹음', verb: '킹 엔진 소리에 겁먹었다' },
   bribe: { icon: '💰', name: '매수됨', verb: '금화에 매수되었다' },
 };
 
@@ -276,8 +283,32 @@ function hurt(crew, n, blow = false, melt = false) {
   }
   const dealt = hasKeyword(crew, 'elastic') && !melt ? Math.max(0, n - 1) : n;
   crew.hp -= dealt;
+  if (dealt > 0 && crew.hp > 0) rouse(crew);
   return dealt;
 }
+
+// 피해를 받고 살아남은 선원: 각성(한 번)과 기합(카드의 rage 횟수만큼)으로 공격력이 오른다. 일지는 removeDead에서 적는다.
+function rouse(crew) {
+  let up = 0;
+  if (hasKeyword(crew, 'awaken') && !crew.awakened) {
+    crew.awakened = true;
+    up += RULES.awakenAtk;
+  }
+  if ((crew.raged || 0) < (CARDS[crew.defId].rage || 0)) {
+    crew.raged = (crew.raged || 0) + 1;
+    up++;
+  }
+  crew.atk += up;
+  crew.roused = (crew.roused || 0) + up;
+}
+
+// 카드 순환으로 덱에 넣을 카드: 손패에서 가장 비싼 카드(행운의 동전은 빼고).
+export function cyclePick(p) {
+  return p.hand.filter((c) => c.defId !== 'coin').sort((a, b) => CARDS[b.defId].cost - CARDS[a.defId].cost)[0] || null;
+}
+
+// 진화 카드를 이번 판에 이미 낸 적이 있어 지금 내면 진화하는지.
+export const willEvolve = (p, defId) => !!CARDS[defId].evolve && p.deployed.includes(defId);
 
 function heal(s, p, n) {
   if (n <= 0) return;
@@ -306,6 +337,15 @@ function effectApi(s, pi) {
       log(s, `⚗ 등가교환: 「${d.name}」을(를) 재료로 바쳤다.`);
       if (d.onDiscard) d.onDiscard(api);
       return true;
+    },
+    // 카드 순환: 가장 비싼 손패 1장을 덱 맨 아래에 넣고 1장 뽑는다.
+    cycle: () => {
+      const pick = cyclePick(me);
+      if (!pick) return;
+      me.hand = me.hand.filter((c) => c !== pick);
+      me.deck.unshift({ uid: pick.uid, defId: pick.defId });
+      log(s, `🔁 ${me.name}이(가) 카드 1장을 덱 맨 아래에 넣었다.`);
+      drawCards(s, pi, 1);
     },
     // 이 선원을 뺀 바다 위 모든 선원(아군 포함)에게 피해.
     damageOthers: (selfUid, n) => {
@@ -555,6 +595,7 @@ export function canUseSkill(s, pi) {
   if (sk.cost > p.wind) return '바람이 부족하다.';
   if (sk.treasureCost && p.treasure < sk.treasureCost) return '보물이 부족하다.';
   if (sk.summons && !hasRoom(p)) return '선원을 둘 자리가 없다.';
+  if (sk.cycles && !cyclePick(p)) return '덱에 넣을 카드가 없다.';
   if (sk.discards && !p.hand.some((c) => c.defId !== 'coin')) return '재료로 바칠 카드가 없다.';
   return sk.target ? targetError(s, pi, sk.target) : null;
 }
@@ -590,9 +631,13 @@ export function applyAction(s, action) {
     me.hand.splice(action.handIndex, 1);
     const g = effectApi(s, pi);
     if (d.type === 'crew') {
-      const crew = makeCrew(card.uid, card.defId);
+      const evolved = willEvolve(me, card.defId);
+      const crew = makeCrew(card.uid, evolved ? d.evolve : card.defId);
+      if (d.evolve && !evolved) me.deployed = [...me.deployed, card.defId];
+      if (evolved) log(s, `🧬 「${d.name}」이(가) 진화했다!`);
       boardCrew(s, me, crew, '승선');
-      if (d.onPlay) d.onPlay(g, crew);
+      const born = CARDS[crew.defId];
+      if (born.onPlay) born.onPlay(g, crew);
     } else {
       log(s, `${me.name}: 「${d.name}」 사용.`);
       d.effect(g, action.target);
@@ -650,12 +695,13 @@ export function applyAction(s, action) {
         power += 2;
         log(s, `🪢 입체기동! 큰 적의 목덜미를 노린다. (공격력 +2)`);
       }
+      // 반격도 화면에 보이는 공격력(공격력 + 탄력)으로 친다. 탄력은 내가 공격할 때만 풀린다.
+      // 동시에 치는 싸움이라, 이번에 맞아서 각성한 공격력은 반격에 넣지 않는다.
+      const counter = defender.atk + (defender.tension || 0);
       const dealt = hurt(defender, power, true, !!attacker.revived); // 망령으로 되살아난 선원은 고무를 뚫고 지나간다
       const slash = hasKeyword(attacker, 'slash');
       const thorns = hasKeyword(defender, 'thorns') && !slash ? 1 : 0;
       const hadShield = attacker.shield;
-      // 반격도 화면에 보이는 공격력(공격력 + 탄력)으로 친다. 탄력은 내가 공격할 때만 풀린다.
-      const counter = defender.atk + (defender.tension || 0);
       const back = slash ? 0 : hurt(attacker, counter + thorns, true, !!defender.revived);
       if (hadShield && !attacker.shield && counter + thorns <= 0) log(s, `🛡 「${CARDS[defender.defId].name}」의 반격에 「${aName}」의 보호막이 깨졌다.`);
       if (thorns) log(s, `🌵 가시에 찔렸다!`);
@@ -663,6 +709,10 @@ export function applyAction(s, action) {
       if (hasKeyword(attacker, 'lifesteal')) heal(s, me, dealt);
       if (hasKeyword(defender, 'lifesteal')) heal(s, foe, back);
       log(s, `⚔ 「${aName}」 vs 「${CARDS[defender.defId].name}」`);
+      if (dealt && hasKeyword(attacker, 'onepunch') && defender.hp > 0) {
+        defender.hp = 0;
+        log(s, `👊 원펀치! 「${CARDS[defender.defId].name}」이(가) 한 방에 나가떨어졌다.`);
+      }
       if (dealt && hasKeyword(attacker, 'scorch') && defender.hp > 0) {
         defender.burning = true;
         log(s, `🔥 「${CARDS[defender.defId].name}」에 불이 붙었다.`);

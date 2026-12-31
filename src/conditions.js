@@ -1,7 +1,7 @@
 // 상황에 따라 효과가 달라지는 카드·리더 스킬이 "지금 내면 어떻게 되는지" 미리 알려 준다.
 // 돌려주는 값: { tone: 'ok' | 'no' | 'info', short: 카드 위 꼬리표, long: 안내 문장 } 또는 null(알릴 것 없음).
 import { CARDS } from './cards.js';
-import { exchangePick, targetable } from './engine.js';
+import { exchangePick, targetable, cyclePick, willEvolve } from './engine.js';
 
 const kws = (d) => d.keywords || [];
 const foes = (foe) => targetable(foe.board).filter((c) => !CARDS[c.defId].noAttack);
@@ -23,6 +23,11 @@ export function cardCondition(me, foe, card) {
       : { tone: 'no', short: '💰 보물 없음', long: '보물이 없어 거래 효과는 빠지고 기본 효과만 나요.' };
   }
   if (kws(d).includes('exchange')) return exchangeHint(me, card.uid, '등가교환');
+  if (d.evolve) {
+    return willEvolve(me, card.defId)
+      ? { tone: 'ok', short: '🧬 진화!', long: `이번 판에 「${d.name}」을(를) 낸 적이 있어 「${CARDS[d.evolve].name}」(으)로 나와요.` }
+      : { tone: 'info', short: '🧬 1/2', long: `지금은 그대로 나오고, 다음에 낼 「${d.name}」부터 진화해요.` };
+  }
   const list = foes(foe);
   const count = (f, has, none, n = list.filter(f).length) => (n ? { tone: 'ok', short: has(n), long: '' } : { tone: 'no', short: none, long: '' });
   switch (card.defId) {
@@ -73,6 +78,12 @@ export function skillCondition(me, foe) {
   const id = me.factionId;
   const list = foes(foe);
   if (id === 'alchemy') return exchangeHint(me, null, '돌벽');
+  if (id === 'royale') {
+    const pick = cyclePick(me);
+    return pick
+      ? { tone: 'ok', short: `🔁 ${nm(pick)} 넣기`, long: `「${nm(pick)}」을(를) 덱 맨 아래에 넣고 카드 1장을 뽑아요.` }
+      : { tone: 'no', short: '🔁 넣을 카드 없음', long: '덱에 넣을 카드가 없어요.' };
+  }
   if (id === 'frost') {
     const n = list.filter((c) => c.frozen).length;
     return { tone: n ? 'ok' : 'info', short: n ? `언 적 ${n}: 2 피해` : '얼리기만', long: n ? `이미 얼어붙은 적 ${n}명 중 하나를 고르면 2 피해, 아니면 얼려요.` : '얼어붙은 적이 없어 고른 적을 얼려요.' };

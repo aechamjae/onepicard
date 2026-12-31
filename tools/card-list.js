@@ -1,6 +1,6 @@
 // 모든 카드의 능력치·키워드·효과와 덱 장수를 CARDS.md로 뽑는다. 사용: node tools/card-list.js
 import { writeFileSync } from 'node:fs';
-import { CARDS, FACTIONS, KEYWORDS, COMMON } from '../src/cards.js';
+import { CARDS, FACTIONS, KEYWORDS, COMMON, TOKEN_HOME } from '../src/cards.js';
 
 const kw = (d) => (d.keywords || []).map((k) => KEYWORDS[k].name).join(', ') || '–';
 const stat = (d) => (d.type === 'crew' ? `${d.atk}/${d.hp}` : '전술');
@@ -11,9 +11,6 @@ const row = (id, n) => {
 };
 const head = '| 카드 | 비용 | 공/체 | 키워드 | 효과 | 장수 |\n|---|---|---|---|---|---|';
 const byCost = (a, b) => CARDS[a].cost - CARDS[b].cost || CARDS[a].name.localeCompare(CARDS[b].name);
-
-// 토큰(불려 나오는 카드)이 어느 해적단 것인지. ui.js 도감과 같은 표.
-const tokenHome = { spirit: 'ghost', monkey: 'monkey', spore: 'mush', bunny: 'zoo', blueberry: 'fruit', colossal: 'scout', attacktitan: 'scout', stonewall: 'alchemy' };
 
 const out = [];
 out.push(`# onepicard 카드 목록`, '', `해적단 ${Object.keys(FACTIONS).length}개 · 카드 ${Object.keys(CARDS).length}종. \`node tools/card-list.js\`로 만든 파일이라, 카드를 고친 뒤 다시 실행하면 됩니다.`, '');
@@ -28,7 +25,7 @@ for (const [f, fac] of Object.entries(FACTIONS)) {
   out.push(head);
   const own = Object.keys(fac.deck).filter((id) => !COMMON.has(id)).sort(byCost);
   for (const id of own) out.push(row(id, fac.deck[id]));
-  for (const id of Object.keys(CARDS).filter((id) => tokenHome[id] === f).sort(byCost)) out.push(row(id, '토큰'));
+  for (const id of Object.keys(CARDS).filter((id) => TOKEN_HOME[id] === f).sort(byCost)) out.push(row(id, '토큰'));
   const commons = Object.keys(fac.deck).filter((id) => COMMON.has(id)).sort(byCost);
   out.push('', `공용 카드: ${commons.map((id) => `${CARDS[id].art} ${CARDS[id].name} ${fac.deck[id]}`).join(' · ')}`, '');
 }

@@ -113,6 +113,11 @@ const TACTIC_AI = {
   circle: (me) => me.hand.length <= 6 && me.hand.some((c) => c.defId !== 'coin'),
   stonepiece: () => false, // 재료로 버려질 때 터지는 쪽이 더 값지다
   philostone: (me) => me.hull > 8 && strongest(me.board, (c) => c.atk),
+  normalpunch: (me, foe) => foe.board.length > 0,
+  willpower: (me) => strongest(me.board, (c) => c.hp + (hasKeyword(c, 'awaken') ? 0 : 5)),
+  thelog: (me, foe) => foe.board.length >= 3 || foe.board.some((c) => dmg(1, c) >= c.hp),
+  fireball: (me, foe) => TACTIC_AI.cannon(me, foe),
+  goblinbarrel: (me) => me.board.length <= RULES.boardLimit - 2,
   buyout: (me, foe) => {
     if (me.treasure > 0 && me.board.length < RULES.boardLimit) {
       const t = strongest(foe.board.filter((c) => c.atk <= 4 && !CARDS[c.defId].token), value);
@@ -148,6 +153,9 @@ const SKILL_AI = {
   fruit: () => true,
   zoo: (me) => hasRoom(me),
   mush: (me, foe) => foe.board.length < RULES.boardLimit,
+  hero: (me) => strongest(me.board, value),
+  // 당분간 못 낼 비싼 카드만 돌린다.
+  royale: (me) => Math.max(0, ...me.hand.map((c) => CARDS[c.defId].cost)) > me.maxWind + 1,
   merchant: (me, foe) => strongest(foe.board.filter((c) => c.atk >= 3 && !c.frozen), (c) => c.atk),
 };
 
@@ -284,7 +292,8 @@ function chooseAttack(s) {
       const slash = hasKeyword(a, 'slash');
       const back = slash ? 0 : d.atk + (d.tension || 0) + (hasKeyword(d, 'thorns') ? 1 : 0);
       const bite = (hasKeyword(a, 'odm') && d.hp >= a.atk ? 2 : 0);
-      const kills = dmg(power + bite, d) >= d.hp;
+      const hit = dmg(power + bite, d);
+      const kills = hit >= d.hp || (hit > 0 && hasKeyword(a, 'onepunch'));
       const survives = a.hp - dmg(back, a) > (a.burning ? RULES.burnDamage : 0);
       let score = 0;
       if (kills && doomed(a)) score = 5 + value(d); // 어차피 타 죽을 선원은 마지막으로 하나 데려간다
@@ -340,6 +349,8 @@ function crewWorth(c) {
   let w = c.atk * 1.2 + c.hp * 0.8;
   if (hasKeyword(c, 'ghost') && !c.revived) w += c.atk * 1.2 + 0.8;
   if (c.shield) w += c.atk;
+  if (hasKeyword(c, 'awaken') && !c.awakened && c.hp > 1) w += 1;
+  if (hasKeyword(c, 'onepunch')) w += 3;
   if (d.onDeath) w += 2;
   if (d.onAllyDeath) w += 2;
   if (d.titan) w += 5; // 쓰러져도 거인이 되어 일어난다

@@ -7,7 +7,7 @@ export const KW_VALUE = {
   charge: 1, guard: 1, plunder: 1, sneak: 1, reach: 1, elastic: 1, tension: 1, ghost: 2, scorch: 1,
   lifesteal: 1, double: 2, shield: 1, thorns: 1, stealth: 1, grow: 2, slash: 1, tailwind: 1, submerge: 1,
   trade: 0, chill: 1, ripen: 2, devour: 1, spore: 1, odm: 1, devotion: 1, titan: 2,
-  exchange: 0, material: 0,
+  exchange: 0, material: 0, awaken: 1, onepunch: 3, evolve: 1,
 };
 
 // 등장·유언·턴 끝 같은 효과의 값(키워드 말고 카드 글에 적힌 효과).
@@ -23,6 +23,8 @@ export const EFFECT = {
   panda: 1, elephant: 2, culturist: 2, mykos: 3, troll: 1,
   sasha: 1, jean: 1, hange: 2, armin: 2, erwin: 2,
   fuery: 1, hughes: 1, hawkeye: 3, winry: 3, edward: 2, armstrong: 2, kimblee: 2, mustang: 4,
+  king: 2, childemperor: 3, metalbat: 2, genos: 2, fubuki: 2, tatsumaki: 4,
+  archer: 3, skeletonarmy: 4, demolisher: 2, musketeer: 2, valkyrie: 2, megaknight: 4, royalgolem: 3,
 };
 
 export function score(id) {
