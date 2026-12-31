@@ -26,25 +26,24 @@ export function cardCondition(me, foe, card) {
   const list = foes(foe);
   const count = (f, has, none, n = list.filter(f).length) => (n ? { tone: 'ok', short: has(n), long: '' } : { tone: 'no', short: none, long: '' });
   switch (card.defId) {
-    case 'hawkeye': {
-      const alch = me.board.some((c) => CARDS[c.defId].alchemist);
-      return alch
-        ? { tone: 'ok', short: '🎯 4 피해', long: '아군 연금술사가 있어 4 피해를 줘요.' }
-        : { tone: 'info', short: '🎯 2 피해', long: '아군 연금술사가 없어 2 피해만 줘요. 에드·암스트롱·킴블리·머스탱을 먼저 내면 4 피해.' };
+    case 'electivire': {
+      const r = count((c) => c.mark === 'grass', (n) => `🌿 묻은 적 ${n}`, '🌿 묻은 적 없음');
+      r.long = r.tone === 'ok' ? '🌿가 묻은 적 선원 모두에게 2 피해.' : '🌿가 묻은 적 선원이 없어 효과가 없어요.';
+      return r;
     }
-    case 'winry': {
-      const ed = me.board.some((c) => c.defId === 'edward');
-      return ed
-        ? { tone: 'ok', short: '🔧 에드 정비', long: '갑판에 에드가 있어 에드에게 공격력 +1, 체력 +2.' }
-        : { tone: 'info', short: '🔧 가장 센 아군', long: '에드가 없어 공격력이 가장 높은 다른 아군을 정비해요.' };
+    case 'diego': {
+      const r = count((c) => c.frozen, (n) => `🃏 카드 ${Math.min(3, n)}장`, '❄ 언 적 없음');
+      r.long = r.tone === 'ok' ? `얼어붙은 적 덕분에 ${r.short.slice(3)}을 뽑아요.` : '얼어붙은 적 선원이 없어 카드를 뽑지 않아요.';
+      return r;
     }
+    case 'ace':
     case 'volcano':
     case 'skewer': {
       const r = count((c) => c.burning, (n) => `🔥 불붙은 적 ${n}`, '🔥 불붙은 적 없음');
       r.long = r.tone === 'ok' ? `불붙은 적 선원 ${r.short.split(' ').pop()}명에게 효과가 들어가요.` : '불붙은 적 선원이 없어 효과가 없어요.';
       return r;
     }
-    case 'shatter': {
+    case 'scrat': {
       const r = count((c) => c.frozen, (n) => `❄ 언 적 ${n}`, '❄ 언 적 없음');
       r.long = r.tone === 'ok' ? '얼어붙은 적 선원 모두에게 3 피해.' : '얼어붙은 적 선원이 없어 효과가 없어요.';
       return r;
