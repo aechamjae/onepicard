@@ -1,6 +1,7 @@
 // 게임 규칙 엔진. 화면과 분리되어 있어 node에서도 그대로 돌릴 수 있다.
 import { CARDS, FACTIONS } from './cards.js';
 import { REACTIONS } from './attrs.js';
+import { SYNERGIES } from './synergies.js';
 
 export const RULES = {
   startHull: 20,
@@ -47,7 +48,7 @@ function makePlayer(name, deck, rng, hull) {
     name, factionId: deck.faction, mainId: deck.main,
     hull, maxHull: hull, treasure: 0,
     maxWind: 0, wind: 0, fatigue: 0, skillUsed: false, discount: 0, played: 0,
-    deck: buildDeck(deck, rng), hand: [], board: [],
+    deck: buildDeck(deck, rng), hand: [], board: [], synergiesDone: [],
   };
 }
 
@@ -117,7 +118,30 @@ function startTurn(s) {
   }
   removeDead(s);
   drawCards(s, s.current, 1);
+  settle(s);
+}
+
+// 행동이 끝날 때마다 시너지를 발동하고 승패를 본다.
+function settle(s) {
+  checkSynergies(s);
   checkWinner(s);
+}
+
+// 두 선원이 한 갑판에 함께 있으면 한 판에 한 번 발동한다. 발동한 효과로 새 짝이 생길 수 있어 더 없을 때까지 되풀이한다.
+function checkSynergies(s) {
+  for (const pi of [s.current, 1 - s.current]) {
+    const p = s.players[pi];
+    const crewOf = (defId) => p.board.find((c) => c.defId === defId && c.hp > 0);
+    const next = SYNERGIES.find((y) => !p.synergiesDone.includes(y.id) && crewOf(y.a) && crewOf(y.b));
+    if (!next) continue;
+    const [a, b] = [crewOf(next.a), crewOf(next.b)];
+    p.synergiesDone.push(next.id);
+    s.events.push({ type: 'synergy', id: next.id, uids: [a.uid, b.uid] });
+    log(s, `🔗 시너지 「${next.name}」! ${CARDS[a.defId].name} + ${CARDS[b.defId].name}`);
+    next.effect(effectApi(s, pi, null), a, b);
+    checkSynergies(s);
+    return;
+  }
 }
 
 function checkWinner(s) {
@@ -718,7 +742,7 @@ export function applyAction(s, action) {
       log(s, `🍃 순풍이 분다! 다음 카드 비용 -${me.discount}.`);
     }
     me.played++;
-    checkWinner(s);
+    settle(s);
     return null;
   }
 
@@ -732,7 +756,7 @@ export function applyAction(s, action) {
     me.skillUsed = true;
     log(s, `✨ ${me.name}: 리더 스킬 「${sk.name}」!`);
     sk.effect(effectApi(s, pi, null), action.target);
-    checkWinner(s);
+    settle(s);
     return null;
   }
 
@@ -803,7 +827,7 @@ export function applyAction(s, action) {
       attacker.doubled = true;
       attacker.canAttack = true;
     }
-    checkWinner(s);
+    settle(s);
     return null;
   }
 
@@ -824,7 +848,7 @@ export function applyAction(s, action) {
       const d = CARDS[c.defId];
       if (d.onTurnEnd) d.onTurnEnd(effectApi(s, pi, { attr: d.attr }), c);
     }
-    checkWinner(s);
+    settle(s);
     if (s.winner !== null) return null;
     s.current = 1 - pi;
     startTurn(s);
