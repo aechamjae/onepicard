@@ -101,6 +101,7 @@
         </div>
         <div class="start-pick">
           <p id="pick-title" class="pick-title"></p>
+          <div id="draft-resume" class="draft-resume" hidden></div>
           <div id="faction-list"></div>
         </div>
       </div>
@@ -167,6 +168,30 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <div id="draft" class="overlay full" hidden>
+    <div class="panel wide-panel draft-panel">
+      <div class="bar-head">
+        <button id="draft-back" class="ghost">🏠 홈</button>
+        <h2 id="draft-title" class="bar-title"></h2>
+        <b id="draft-count" class="build-count"></b>
+        <button id="draft-detail" class="ghost">🃏 고른 카드</button>
+      </div>
+      <div class="draft-sum">
+        <div id="draft-curve" class="curve" role="img" aria-label="비용 그래프"></div>
+        <div><div id="draft-attrs" class="draft-attrs"></div><div id="draft-syn"></div></div>
+      </div>
+      <p id="draft-ask"></p>
+      <div id="draft-offer" class="draft-offer"></div>
+      <button id="draft-start" hidden></button>
+    </div>
+  </div>
+  <div id="draft-list" class="overlay" hidden>
+    <div class="panel wide-panel">
+      <div class="bar-head"><h2 class="bar-title">🃏 고른 카드</h2><button id="draft-list-close" class="ghost">닫기</button></div>
+      <div id="draft-list-body"></div>
     </div>
   </div>
 

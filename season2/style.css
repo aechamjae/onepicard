@@ -895,3 +895,36 @@ a.ghost { font-family: var(--display); border-radius: 999px; color: var(--ink); 
   .build-body { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
   .build-panel .bar-head { flex-wrap: wrap; }
 }
+
+/* ── 드래프트 ── */
+.pick-title[hidden], .draft-resume[hidden] { display: none; }
+.draft-resume { display: flex; align-items: center; gap: 8px; margin: -4px 0 6px; font-size: .78rem; text-align: left; }
+.draft-resume span { flex: 1; line-height: 1.35; }
+.draft-resume b { font-family: var(--display); font-weight: 400; color: var(--gold); }
+.draft-resume button { min-height: 40px; padding: 0 12px; font-size: .85rem; white-space: nowrap; }
+.draft-panel { min-height: min(560px, calc(100dvh - 16px)); display: flex; flex-direction: column; }
+.draft-panel .bar-title, #draft-list .bar-title { flex: 1; margin: 0; }
+.draft-sum { display: grid; grid-template-columns: minmax(180px, 300px) auto; gap: 18px; justify-content: center; align-items: center; margin-top: 6px; text-align: left; font-size: .8rem; }
+.draft-attrs { display: flex; gap: 8px; font-family: var(--display); }
+.draft-attrs .zero { opacity: .35; }
+#draft-syn { color: var(--gold); font-size: .78rem; }
+#draft-ask { margin: 4px 0 0; font-size: .82rem; color: var(--ink-dim); }
+.draft-offer { flex: 1; display: flex; justify-content: center; align-items: center; gap: clamp(16px, 5vw, 48px); padding: 8px 0 0; }
+.draft-item { position: relative; display: grid; justify-items: center; gap: 12px; animation: dealt .22s ease-out; -webkit-touch-callout: none; }
+.draft-item .card { --cw: 158px; }
+.draft-item .card .art { height: 64px; }
+.draft-item .card .emoji { font-size: 2.3rem; }
+.draft-item .card .name { font-size: .95rem; }
+.draft-item .card .text { display: block; font-size: .7rem; }
+.draft-item .chip { font-size: .62rem; padding: 1px 6px; }
+.draft-item .link { width: 32px; height: 32px; font-size: 1.05rem; top: -12px; right: -10px; }
+.draft-tag { min-height: 1.2em; font-size: .72rem; color: var(--gold); }
+.draft-item.picked { transform: translateY(-14px) scale(1.06); filter: brightness(1.25); transition: transform .15s, filter .15s; }
+.draft-offer:has(.picked) .draft-item:not(.picked) { opacity: .15; transform: scale(.92); transition: all .15s; }
+@keyframes dealt { from { opacity: 0; transform: translateY(14px); } }
+.draft-done { display: grid; justify-items: center; font-family: var(--display); color: var(--gold); }
+.draft-done span { font-size: 4rem; } .draft-done b { font-weight: 400; font-size: 1.3rem; }
+#draft-start { align-self: center; min-height: 48px; padding: 0 30px; margin-bottom: 8px; }
+.draft-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px; margin-top: 8px; }
+#draft-list-body { margin-top: 8px; text-align: left; }
+@media (orientation: portrait) and (max-width: 640px) { .draft-item .card { --cw: 104px; } .draft-offer { gap: 12px; } }

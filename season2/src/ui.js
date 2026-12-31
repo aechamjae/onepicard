@@ -10,8 +10,10 @@ import { cardCondition, skillCondition } from './conditions.js';
 import { playAttackFx, playRubberFx, hasAttackFx } from './fx.js';
 import { setupNotice } from './notice.js';
 import { $, sleep, cardEl, stunKey, inspectCard, fullList, toast, fxEnabled } from './ui-card.js';
-import { loadSave, addWin, ownsMain } from './save.js';
+import { autoDraft } from './draft.js';
+import { loadSave, addWin, ownsMain, setDraft } from './save.js';
 import { openDecks } from './ui-build.js';
+import { openDraft, draftCount } from './ui-draft.js';
 import { openGacha, canDrawFree, anyFree } from './ui-gacha.js';
 
 // 화면 아래쪽(나)과 위쪽(상대)에 놓일 플레이어. 친구 모드에서는 턴마다 뒤바뀐다.
@@ -20,7 +22,7 @@ let FOE = 1;
 const AI_DELAY = 550;
 
 export let state = null;
-let decks = []; // 이번 판의 덱 둘. state.players와 같은 순서
+export let decks = []; // 이번 판의 덱 둘. state.players와 같은 순서
 let selected = null; // {kind:'hand', index} | {kind:'attacker', uid}
 let busy = false; // 연출 중이거나 AI 차례
 let session = 0; // 판마다 바뀐다. 홈으로 나가면 진행 중이던 연출과 AI 턴을 멈추는 데 쓴다.
@@ -684,7 +686,7 @@ function renderSettings() {
 }
 
 // 상대 해적단이 정해졌을 때 AI가 쓸 덱.
-const aiDeck = (faction) => recommendedDeck(faction);
+const aiDeck = (faction) => (play === 'draft' ? autoDraft(faction) : recommendedDeck(faction));
 
 // id가 'random'이면 무작위로 정한다. AI 상대를 무작위로 고를 때는 내 해적단과 겹치지 않게 한다.
 function pickFaction(id) {
@@ -697,7 +699,7 @@ function pickFaction(id) {
 
 // 해적단을 고른 사람이 덱을 정한다. 정해지면 onDone(deck).
 function chooseDeck(faction, onDone) {
-  if (play === 'draft') { onDone(recommendedDeck(faction)); return; }
+  if (play === 'draft') { chooseDraft(faction, onDone); return; }
   const decks = () => openDecks(faction, {
     onPlay: onDone, onBack: showStart, allowRecommended: isDuo(),
     who: isDuo() ? (firstDeck ? '2P' : '1P') : '',
@@ -707,6 +709,25 @@ function chooseDeck(faction, onDone) {
   const save = loadSave();
   if (!isDuo() && canDrawFree(faction) && !mainsOf(faction).some((id) => ownsMain(save, id))) openGacha(faction, { onClose: decks });
   else decks();
+}
+
+function chooseDraft(faction, onDone) {
+  const saved = loadSave().draft;
+  if (saved && saved.faction !== faction) { toast('고르던 드래프트가 있어요. 이어 하거나 버린 뒤 새로 시작해 주세요.'); return; }
+  openDraft(faction, { onDone, onBack: showStart, startLabel: twoPicks() ? '✔ 이 덱으로' : '⚔️ 대전 시작' });
+}
+
+// 고르던 드래프트가 있으면 해적단 고르기 위에 이어 하기 줄을 보여 준다.
+function renderResume() {
+  const saved = play === 'draft' && !isDuo() && !firstDeck ? loadSave().draft : null;
+  const box = $('draft-resume');
+  box.hidden = !saved;
+  $('pick-title').hidden = !!saved;
+  if (!saved) return;
+  const f = FACTIONS[saved.faction];
+  box.innerHTML = `<span>고르던 드래프트<br><b>${f.emblem} ${f.name} ${draftCount(saved)}/30</b></span><button class="go">이어 하기</button><button class="ghost drop">버리기</button>`;
+  box.querySelector('.go').onclick = () => chooseDraft(saved.faction, onDeck);
+  box.querySelector('.drop').onclick = () => { setDraft(loadSave(), null); showStart(); };
 }
 
 function onDeck(deck) {
@@ -720,6 +741,7 @@ function showStart() {
   try { seen = !!localStorage.getItem('s2:tutorialSeen'); } catch {}
   $('tut-btn').classList.toggle('fresh', !seen);
   renderSettings();
+  renderResume();
   const list = $('faction-list');
   list.innerHTML = '';
   const dice = document.createElement('button');
@@ -774,6 +796,7 @@ function quitToHome() {
 export async function startGame({ myDeck, foeDeck, tutorial = false }) {
   endTutorial();
   firstDeck = null;
+  if (play === 'draft' && !tutorial && mode !== 'duo') setDraft(loadSave(), null); // 드래프트 덱은 한 판만 쓴다
   tutorialOn = tutorial;
   session++;
   const factionId = myDeck.faction;
