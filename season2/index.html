@@ -22,7 +22,7 @@
   <div class="sea" aria-hidden="true"></div>
 
   <header class="topbar">
-    <h1 class="logo"><span>🤸</span> onepicard</h1>
+    <h1 class="logo"><span>🤸</span> onepicard 시즌2</h1>
     <button id="rules-btn" class="ghost">규칙</button>
   </header>
 
@@ -65,44 +65,45 @@
     </div>
   </div>
 
-  <!-- 고무팔이 늘어나는 공격 효과를 그리는 층 -->
-
   <div id="start" class="overlay">
     <div class="panel start-panel">
-      <div class="start-extra top">
-        <button id="tut-btn" class="ghost dex-open">🎓 튜토리얼</button>
-        <button id="dex-btn" class="ghost dex-open">📖 카드 도감</button>
-        <button id="stats-btn" class="ghost dex-open">📊 승률·상성</button>
-      </div>
-      <div class="hero" aria-hidden="true">
-        <span class="hero-face">🤠</span>
-        <div class="hero-arm">
-          <svg viewBox="0 0 200 40" preserveAspectRatio="none">
-            <path class="arm-outline" d="M0 20 Q12.5 6 25 20 T50 20 T75 20 T100 20 T125 20 T150 20 T175 20 T200 20"/>
-            <path class="arm-skin" d="M0 20 Q12.5 6 25 20 T50 20 T75 20 T100 20 T125 20 T150 20 T175 20 T200 20"/>
-          </svg>
+      <div class="start-head">
+        <div class="start-title">
+          <h2 class="title">onepicard 시즌2</h2>
+          <span class="app-version">v3.0.0</span>
         </div>
-        <span class="hero-glove"></span>
+        <nav class="start-nav">
+          <button id="tut-btn" class="ghost">🎓 튜토리얼</button>
+          <button id="dex-btn" class="ghost">📖 도감</button>
+          <button id="stats-btn" class="ghost">📊 전적</button>
+          <button id="notice-btn" class="ghost" type="button" aria-label="공지사항">📢 공지<span class="dot" hidden></span></button>
+          <a id="s1-btn" class="ghost" href="../">⛵ 시즌1</a>
+        </nav>
       </div>
-      <h2 class="title">onepicard</h2>
-      <p class="sub">팔을 쭉 뻗어 적을 후려치고 보물을 털어라!</p>
-      <p class="app-version">v2.0.1</p>
-      <div id="mode-list" class="diff-list mode-list" role="radiogroup" aria-label="상대"></div>
-      <div id="diff-wrap" class="diff-wrap">
-        <span class="diff-label">난이도</span>
-        <div id="diff-list" class="diff-list" role="radiogroup" aria-label="난이도"></div>
+      <div class="start-body">
+        <div class="start-set">
+          <div id="play-list" class="diff-list" role="radiogroup" aria-label="덱 정하는 방식"></div>
+          <p id="play-desc" class="diff-desc"></p>
+          <div id="mode-list" class="diff-list" role="radiogroup" aria-label="상대"></div>
+          <div id="diff-wrap" class="diff-wrap">
+            <span class="diff-label">난이도</span>
+            <div id="diff-list" class="diff-list" role="radiogroup" aria-label="난이도"></div>
+          </div>
+          <p id="diff-desc" class="diff-desc"></p>
+          <div id="rival-wrap" class="diff-wrap">
+            <span class="diff-label">상대</span>
+            <div id="rival-list" class="diff-list" role="radiogroup" aria-label="상대 해적단 정하기"></div>
+          </div>
+          <div id="order-wrap" class="diff-wrap">
+            <span class="diff-label">순서</span>
+            <div id="order-list" class="diff-list" role="radiogroup" aria-label="선공 후공 정하기"></div>
+          </div>
+        </div>
+        <div class="start-pick">
+          <p id="pick-title" class="pick-title"></p>
+          <div id="faction-list"></div>
+        </div>
       </div>
-      <p id="diff-desc" class="diff-desc"></p>
-      <div id="rival-wrap" class="diff-wrap">
-        <span class="diff-label">상대</span>
-        <div id="rival-list" class="diff-list" role="radiogroup" aria-label="상대 해적단 정하기"></div>
-      </div>
-      <div id="order-wrap" class="diff-wrap">
-        <span class="diff-label">순서</span>
-        <div id="order-list" class="diff-list" role="radiogroup" aria-label="선공 후공 정하기"></div>
-      </div>
-      <p id="pick-title" class="pick-title" hidden></p>
-      <div id="faction-list"></div>
     </div>
   </div>
 
@@ -201,8 +202,7 @@
   <div id="inspect" class="overlay" hidden></div>
   <!-- 튜토리얼: 화면 요소를 짚는 스포트라이트와 말풍선 -->
   <div id="coach" hidden><div class="coach-spot"></div><div class="coach-bubble" role="dialog" aria-live="polite"></div></div>
-  <!-- 공지사항: 화면 오른쪽 위에 늘 떠 있는 버튼 -->
-  <button id="notice-btn" class="ghost" type="button" aria-label="공지사항">📢 공지<span class="dot" hidden></span></button>
+  <!-- 공지사항 -->
   <div id="notice" class="overlay" hidden>
     <div class="panel notice-panel">
       <h2 class="title">📢 공지사항</h2>
@@ -248,6 +248,7 @@
         "./src/stats.js": "./src/stats.js?v=202611231515",
         "./src/fx.js": "./src/fx.js?v=202611231515",
         "./src/notice.js": "./src/notice.js?v=202611231515",
+        "./src/ui-card.js": "./src/ui-card.js?v=202611231515",
         "./src/ui-gacha.js": "./src/ui-gacha.js?v=202611231515",
         "./src/ui-build.js": "./src/ui-build.js?v=202611231515",
         "./src/ui-draft.js": "./src/ui-draft.js?v=202611231515"

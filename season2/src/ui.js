@@ -1,6 +1,6 @@
 // 화면 그리기, 연출, 입력 처리. 규칙 판단은 모두 engine.js에 맡긴다.
 import { CARDS, FACTIONS, KEYWORDS } from './cards.js';
-import { RULES, STUN, createGame, applyAction, canPlay, canUseSkill, costOf, legalAttackTargets, hasKeyword, targetable } from './engine.js';
+import { RULES, STUN, createGame, applyAction, canPlay, canUseSkill, legalAttackTargets, hasKeyword, targetable } from './engine.js';
 import { aiNextAction } from './ai.js';
 import { mainsOf } from './deck.js';
 import { RECOMMENDED } from './decks.js';
@@ -9,16 +9,14 @@ import { openStats, recordResult } from './stats.js';
 import { cardCondition, skillCondition } from './conditions.js';
 import { playAttackFx, playRubberFx, hasAttackFx } from './fx.js';
 import { setupNotice } from './notice.js';
+import { $, sleep, cardEl, stunKey, inspectCard, fullList, toast } from './ui-card.js';
 
 // 화면 아래쪽(나)과 위쪽(상대)에 놓일 플레이어. 친구 모드에서는 턴마다 뒤바뀐다.
 let ME = 0;
 let FOE = 1;
 const AI_DELAY = 550;
 
-const $ = (id) => document.getElementById(id);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-let state = null;
+export let state = null;
 let decks = []; // 이번 판의 덱 둘. state.players와 같은 순서
 let selected = null; // {kind:'hand', index} | {kind:'attacker', uid}
 let busy = false; // 연출 중이거나 AI 차례
@@ -27,8 +25,13 @@ let difficulty = loadDifficulty();
 let mode = loadMode(); // 'ai' | 'duo'(친구와 한 폰에서 번갈아)
 let rivalMode = loadRivalMode(); // AI 대전에서 상대 해적단: 'random' | 'choose'
 let order = loadOrder(); // AI 대전에서 내 순서: 'random' | 'first'(선공) | 'second'(후공)
-let firstPick = null; // 두 번 고르는 흐름(친구 모드, AI 상대 직접 고르기)에서 먼저 고른 해적단
+let firstDeck = null; // 두 번 고르는 흐름(친구 모드, AI 상대 직접 고르기)에서 먼저 정한 덱
+let play = loadPlay(); // 'deck'(내 덱) | 'draft'(드래프트)
 
+function loadPlay() {
+  try { if (localStorage.getItem('s2:play') === 'draft') return 'draft'; } catch {}
+  return 'deck';
+}
 function loadMode() {
   try { if (localStorage.getItem('s2:mode') === 'duo') return 'duo'; } catch {}
   return 'ai';
@@ -52,10 +55,8 @@ const isDuo = () => mode === 'duo' && !tutorialOn;
 let tutorialOn = false; // 튜토리얼 판: 쉬운 AI, 전적에 남기지 않는다
 // 해적단을 두 번 고르는가: 친구 모드(1P, 2P) 또는 AI 대전에서 상대를 직접 고를 때(나, 상대).
 const twoPicks = () => isDuo() || rivalMode === 'choose';
-const randomFaction = (except = null) => {
-  const ids = Object.keys(FACTIONS).filter((f) => f !== except);
-  return ids[Math.floor(Math.random() * ids.length)];
-};
+const randomOf = (list) => list[Math.floor(Math.random() * list.length)];
+const randomFaction = (except = null) => randomOf(Object.keys(FACTIONS).filter((f) => f !== except));
 // 화면에 보일 이름: AI 대전은 나/AI, 친구 모드는 1P/2P.
 const label = (pi) => (isDuo() ? state.players[pi].name : pi === ME ? '당신' : 'AI');
 
@@ -79,93 +80,7 @@ function selectedTargetKind() {
 const compactQuery = matchMedia('(orientation: landscape) and (max-height: 520px)');
 const isMyTurn = () => state && state.current === ME && state.winner === null && !busy;
 
-// ── 고무팔 그리기 ──
-
-// (x0,y0)→(x1,y1)로 출렁이는 고무팔 경로. 양 끝은 곧고 가운데가 크게 출렁인다.
-function armPath(x0, y0, x1, y1, waves, amp) {
-  const dx = x1 - x0;
-  const dy = y1 - y0;
-  const len = Math.hypot(dx, dy) || 1;
-  const nx = -dy / len;
-  const ny = dx / len;
-  const steps = Math.max(12, Math.round(waves * 10));
-  let d = '';
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const off = Math.sin(t * waves * Math.PI * 2) * amp * Math.sin(t * Math.PI);
-    d += `${i ? 'L' : 'M'}${(x0 + dx * t + nx * off).toFixed(1)} ${(y0 + dy * t + ny * off).toFixed(1)}`;
-  }
-  return d;
-}
-
-// 카드 그림: 얼굴 + 옆으로 뻗은 고무팔. 탄력이 쌓일수록 팔이 짧게 감겨 당겨진다.
-function armArt(face, tension = 0) {
-  const x1 = 88 - tension * 13;
-  const d = armPath(30, 34, x1, 30, 1.5 + tension, 4 + tension * 2.5);
-  return `<svg class="arm-art" viewBox="0 0 100 60" aria-hidden="true">
-      <path d="${d}" class="arm-outline"/><path d="${d}" class="arm-skin"/>
-      <circle cx="${x1}" cy="30" r="9" class="glove"/><path d="M${x1 - 5} 25 q4 -3 8 0" class="glove-shine"/>
-    </svg><span class="face">${face}</span>`;
-}
-
 // ── 그리기 ──
-
-// owner: 손패 카드의 주인. 주면 순풍으로 깎인 비용을 보여 준다.
-function cardEl(card, factionId, { inHand = false, showText = inHand, owner = null, foe = null } = {}) {
-  const d = CARDS[card.defId];
-  const el = document.createElement('div');
-  el.className = `card ${d.type} f-${factionId}`;
-  el.dataset.uid = card.uid;
-  const isCrew = d.type === 'crew';
-  const tension = card.tension || 0;
-  const atk = (card.atk ?? d.atk) + tension;
-  const hp = card.hp ?? d.hp;
-  const chips = [...(d.keywords || []), ...(card.gained || [])].map((k) => `<span class="chip k-${k}">${KEYWORDS[k].name}</span>`).join('');
-  const cost = owner ? costOf(owner, card) : d.cost;
-  // 손패: 상황에 따라 달라지는 효과가 지금 어떻게 되는지 꼬리표로 보여 준다.
-  const cond = owner && foe ? cardCondition(owner, foe, card) : null;
-  const condHtml = cond ? `<div class="cond c-${cond.tone}" title="${cond.long}">${cond.short}</div>` : '';
-  el.innerHTML = `
-    <div class="frame">
-      <div class="art">${d.arm ? armArt(d.art, tension) : `<span class="emoji">${d.art}</span>`}${condHtml}</div>
-      <div class="name">${d.name}</div>
-      ${chips ? `<div class="chips">${chips}</div>` : ''}
-      ${showText && d.text ? `<div class="text">${d.text}</div>` : ''}
-      ${!isCrew ? '<div class="ribbon">전술</div>' : ''}
-    </div>
-    ${inHand ? `<div class="cost${cost < d.cost ? ' cheap' : ''}">${cost}</div>` : ''}
-    ${isCrew ? `<div class="gem atk${tension ? ' boost' : ''}">${atk}</div>
-      <div class="gem hp${card.maxHp && hp < card.maxHp ? ' hurt' : ''}">${hp}</div>` : ''}
-    ${tension ? `<div class="tension">탄력+${tension}</div>` : ''}
-    ${statusIcons(card)}
-    ${stunKey(card) ? `<div class="stun-tag" title="${stunOf(card).name}: 공격할 수 없다">${stunOf(card).icon} ${stunOf(card).name}</div>` : ''}`;
-  if (card.revived) el.classList.add('revived');
-  if (stunKey(card)) el.classList.add('stunned', `stun-${stunKey(card)}`);
-  if (card.shield) el.classList.add('shielded');
-  if (card.stealth) el.classList.add('stealthy');
-  return el;
-}
-
-// 다음 턴(또는 이번 턴) 공격을 못 하게 된 원인. 얼음, 닻, 바나나 껍질 등.
-function stunOf(card) {
-  if (card.frozen) return STUN[card.frozenBy || 'ice'];
-  if (card.held) return STUN[card.heldBy || 'ice'];
-  return null;
-}
-function stunKey(card) {
-  return card.frozen ? card.frozenBy || 'ice' : card.held ? card.heldBy || 'ice' : null;
-}
-
-function statusIcons(card) {
-  const icons = [];
-  if (card.shield) icons.push('<span title="보호막">🛡</span>');
-  if (card.stealth) icons.push('<span title="안개 속에 숨음">🌫</span>');
-  if (card.burning) icons.push('<span title="불붙음: 턴 시작마다 피해">🔥</span>');
-  if (card.revived) icons.push('<span title="망령으로 되살아남">👻</span>');
-  if (card.submerged) icons.push('<span title="잠항 중: 공격·대상 지정 불가">🌊</span>');
-  if (card.grown) icons.push(`<span title="성장">⚙${card.grown}</span>`);
-  return icons.length ? `<div class="status">${icons.join('')}</div>` : '';
-}
 
 function hudHtml(p, mine) {
   const f = FACTIONS[p.factionId];
@@ -625,56 +540,17 @@ async function runAI() {
   if (state.winner === null) showBanner('⚓ 내 차례!', 900);
 }
 
-// 카드를 크게 보여 준다. 판 위 선원이면 원래 수치와 달라진 점도 함께 보여 준다.
+// 판 위 선원이나 덱의 카드를 크게 보여 준다.
 function inspect(card, pi, factionId = state.players[pi].factionId) {
   if (!card) return;
   if (pi === ME && state.players[ME].board.includes(card)) tutFlags.inspected = true;
-  const d = CARDS[card.defId];
-  const box = document.createElement('div');
-  box.className = 'inspect-box';
-  box.append(cardEl(card, factionId, { showText: true, inHand: !('hp' in card) }));
-  box.insertAdjacentHTML('beforeend', origHtml(card));
-  const kws = [
-    ...(d.keywords || []).map((k) => `<li><b>${KEYWORDS[k].name}</b> ${KEYWORDS[k].desc}</li>`),
-    ...(card.gained || []).filter((k) => !(d.keywords || []).includes(k)).map((k) => `<li><b>${KEYWORDS[k].name}</b> <i>(효과로 얻음)</i> ${KEYWORDS[k].desc}</li>`),
-  ];
-  if (card.tension) kws.push(`<li><b>탄력 ${card.tension}</b> 공격력 +${card.tension} (반격 포함, 공격하면 풀림)</li>`);
-  const st = stunOf(card);
-  if (st) kws.push(`<li><b>${st.icon} ${st.name}</b> ${card.frozen ? '다음 턴에 공격할 수 없다.' : '이번 턴에 공격할 수 없다.'}</li>`);
-  if (card.burning) kws.push(`<li><b>🔥 불붙음</b> 주인의 턴이 시작될 때마다 ${RULES.burnDamage} 피해.</li>`);
-  if (card.revived) kws.push('<li><b>👻 되살아남</b> 이미 한 번 되살아났다.</li>');
-  if (card.submerged) kws.push('<li><b>🌊 잠항 중</b> 내 다음 턴이 올 때까지 공격하거나 대상으로 고를 수 없다.</li>');
-  if (card.grown) kws.push(`<li><b>⚙ 성장 ${card.grown}</b> 태엽이 감겨 강해졌다.</li>`);
-  if (kws.length) box.insertAdjacentHTML('beforeend', `<ul class="kw-list">${kws.join('')}</ul>`);
-  const ov = $('inspect');
-  ov.innerHTML = '';
-  ov.append(box);
-  ov.hidden = false;
+  inspectCard(card, factionId);
 }
 
-// 원래 카드 수치. 판 위에서 달라졌으면 지금 수치와 나란히 보여 준다.
-function origHtml(card) {
-  const d = CARDS[card.defId];
-  const base = d.type === 'crew' ? `비용 ${d.cost} · 공격력 ${d.atk} · 체력 ${d.hp}` : `비용 ${d.cost} · 전술 카드`;
-  const rows = [`<div><b>원래 카드</b> ${base}</div>`];
-  if (d.type === 'crew' && 'hp' in card) {
-    const changes = [];
-    if (card.atk !== d.atk) changes.push(`공격력 ${d.atk} → ${card.atk}`);
-    if (card.maxHp !== d.hp) changes.push(`최대 체력 ${d.hp} → ${card.maxHp}`);
-    if (card.hp < card.maxHp) changes.push(`피해 ${card.maxHp - card.hp} 입음`);
-    if (changes.length) rows.push(`<div><b>지금</b> ${changes.join(' · ')}</div>`);
-  }
-  return `<div class="orig">${rows.join('')}</div>`;
-}
-
-// 지금은 해적단의 첫 메인 추천 덱을 쓴다.
-function deckOf(faction) {
-  const main = mainsOf(faction)[0];
+// 메인의 추천 덱. 메인을 안 주면 추천 덱이 있는 메인 중 무작위.
+function recommendedDeck(faction, main = randomOf(mainsOf(faction).filter((id) => RECOMMENDED[id]))) {
   return { faction, main, cards: { ...RECOMMENDED[main].cards } };
 }
-// 메인까지 넣은 { defId: 장수 }
-const fullList = (deck) => ({ [deck.main]: 1, ...deck.cards });
-
 // 내 덱: 덱에 넣은 카드마다 원래 모습과, 덱에 몇 장 남았는지 보여 준다. 누르면 키워드 설명까지 크게 본다.
 function openDeck() {
   const p = state.players[ME];
@@ -699,15 +575,6 @@ function openDeck() {
     box.append(wrap);
   }
   $('deck-ov').hidden = false;
-}
-
-let toastTimer;
-function toast(msg) {
-  const t = $('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
 }
 
 // ── 카드 도감 ──
@@ -739,7 +606,7 @@ function openDex() {
     tabs.append(b);
   }
   // 공용 = 누구나 넣는 카드. 진영 = 그 진영의 메인·고유 카드와 그 진영이 부르는 토큰.
-  const deck = dexTab === 'neutral' ? null : fullList(deckOf(dexTab));
+  const deck = dexTab === 'neutral' ? null : fullList(recommendedDeck(dexTab, mainsOf(dexTab)[0]));
   const ids = Object.keys(CARDS).filter((id) => id !== 'coin' && (CARDS[id].faction ?? 'neutral') === dexTab)
     .sort((a, b) => CARDS[a].cost - CARDS[b].cost);
   const skill = FACTIONS[dexTab]?.skill;
@@ -772,111 +639,81 @@ function openDex() {
 
 // ── 시작과 끝 ──
 
-function renderDifficulty() {
-  const box = $('diff-list');
+// 하나만 고르는 버튼 줄. items: [값, 글자, 설명?]
+function choices(boxId, items, current, onPick) {
+  const box = $(boxId);
   box.innerHTML = '';
-  for (const [id, d] of Object.entries(DIFFICULTIES)) {
+  for (const [id, text, title = ''] of items) {
     const b = document.createElement('button');
-    b.className = `diff${id === difficulty ? ' on' : ''}`;
+    b.className = `diff${id === current ? ' on' : ''}`;
     b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', String(id === difficulty));
-    b.textContent = `${d.emoji} ${d.name}`;
-    b.onclick = () => {
-      difficulty = id;
-      try { localStorage.setItem('s2:difficulty', id); } catch {}
-      renderDifficulty();
-    };
+    b.setAttribute('aria-checked', String(id === current));
+    b.textContent = text;
+    b.title = title;
+    b.onclick = () => { onPick(id); showStart(); };
     box.append(b);
   }
+}
+const remember = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
+
+function renderSettings() {
+  choices('play-list', [['deck', '🃏 내 덱'], ['draft', '🎴 드래프트']], play, (id) => { play = id; firstDeck = null; remember('s2:play', id); });
+  choices('mode-list', [['ai', '🤖 AI와 대결'], ['duo', '👥 친구와 대결']], mode, (id) => { mode = id; firstDeck = null; remember('s2:mode', id); });
+  choices('diff-list', Object.entries(DIFFICULTIES).map(([id, d]) => [id, `${d.emoji} ${d.name}`, d.desc]), difficulty, (id) => { difficulty = id; remember('s2:difficulty', id); });
+  choices('rival-list', [['random', '🎲 무작위'], ['choose', '🎯 직접 고르기']], rivalMode, (id) => { rivalMode = id; firstDeck = null; remember('s2:rival', id); });
+  choices('order-list', [
+    ['random', '🎲 무작위', '선공·후공을 무작위로 정해요.'],
+    ['first', '⚔️ 선공', '먼저 시작하지만 시작 카드가 1장 적어요.'],
+    ['second', '🪙 후공', '후공은 카드 1장을 더 받고 행운의 동전을 받아요.'],
+  ], order, (id) => { order = id; remember('s2:order', id); });
+  $('play-desc').textContent = play === 'deck' ? '뽑은 메인 카드로 짠 덱을 써요.' : '카드를 3장 중 1장씩 골라 그 자리에서 덱을 만들어요.';
   $('diff-desc').textContent = DIFFICULTIES[difficulty].desc;
+  for (const id of ['diff-wrap', 'diff-desc', 'rival-wrap', 'order-wrap']) $(id).hidden = isDuo();
+  const title = $('pick-title');
+  if (!firstDeck) {
+    title.innerHTML = `<span>${isDuo() ? '<b>1P</b>가 먼저 해적단을 고르세요' : '내 해적단을 고르세요'}</span>`;
+    return;
+  }
+  const f = FACTIONS[firstDeck.faction];
+  title.innerHTML = `<span>${isDuo() ? '1P' : '나'}: ${f.emblem} ${f.name} · 이제 <b>${isDuo() ? '2P' : '상대'}</b> 해적단을 고르세요</span><button id="repick" class="ghost">다시 고르기</button>`;
+  $('repick').onclick = () => { firstDeck = null; showStart(); };
 }
 
-function renderMode() {
-  const box = $('mode-list');
-  box.innerHTML = '';
-  for (const [id, text] of [['ai', '🤖 AI와 대결'], ['duo', '👥 친구와 대결']]) {
-    const b = document.createElement('button');
-    b.className = `diff${id === mode ? ' on' : ''}`;
-    b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', String(id === mode));
-    b.textContent = text;
-    b.onclick = () => {
-      mode = id;
-      firstPick = null;
-      try { localStorage.setItem('s2:mode', id); } catch {}
-      showStart();
-    };
-    box.append(b);
-  }
-  const rivals = $('rival-list');
-  rivals.innerHTML = '';
-  for (const [id, text] of [['random', '🎲 무작위'], ['choose', '🎯 직접 고르기']]) {
-    const b = document.createElement('button');
-    b.className = `diff${id === rivalMode ? ' on' : ''}`;
-    b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', String(id === rivalMode));
-    b.textContent = text;
-    b.onclick = () => {
-      rivalMode = id;
-      firstPick = null;
-      try { localStorage.setItem('s2:rival', id); } catch {}
-      showStart();
-    };
-    rivals.append(b);
-  }
-  const orders = $('order-list');
-  orders.innerHTML = '';
-  for (const [id, text] of [['random', '🎲 무작위'], ['first', '⚔️ 선공'], ['second', '🪙 후공']]) {
-    const b = document.createElement('button');
-    b.className = `diff${id === order ? ' on' : ''}`;
-    b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', String(id === order));
-    b.textContent = text;
-    b.title = id === 'second' ? '후공은 카드 1장을 더 받고 행운의 동전을 받아요.' : id === 'first' ? '먼저 시작하지만 시작 카드가 1장 적어요.' : '선공·후공을 무작위로 정해요.';
-    b.onclick = () => {
-      order = id;
-      try { localStorage.setItem('s2:order', id); } catch {}
-      showStart();
-    };
-    orders.append(b);
-  }
-  $('order-wrap').hidden = isDuo();
-  $('diff-wrap').hidden = isDuo();
-  $('diff-desc').hidden = isDuo();
-  $('rival-wrap').hidden = isDuo();
-  const title = $('pick-title');
-  title.hidden = !twoPicks();
-  if (!twoPicks()) return;
-  const [first, second, again] = isDuo() ? ['<b>1P</b>', '<b>2P</b>', '1P 다시 고르기'] : ['내', '<b>상대</b>', '내 해적단 다시 고르기'];
-  title.innerHTML = firstPick
-    ? `<span>${isDuo() ? '1P' : '나'}: ${FACTIONS[firstPick].emblem} ${FACTIONS[firstPick].name} · 이제 ${second} 해적단을 고르세요</span><button id="repick" class="ghost">${again}</button>`
-    : `<span>${first}${isDuo() ? '가 먼저' : ''} 해적단을 고르세요</span>`;
-  if (firstPick) $('repick').onclick = () => { firstPick = null; showStart(); };
-}
+// 상대 해적단이 정해졌을 때 AI가 쓸 덱.
+const aiDeck = (faction) => recommendedDeck(faction);
 
 // id가 'random'이면 무작위로 정한다. AI 상대를 무작위로 고를 때는 내 해적단과 겹치지 않게 한다.
 function pickFaction(id) {
-  if (!twoPicks()) { startGame(id === 'random' ? randomFaction() : id); return; }
-  if (!firstPick) { firstPick = id === 'random' ? randomFaction() : id; showStart(); return; }
-  const first = firstPick;
-  const second = id === 'random' ? randomFaction(isDuo() ? null : first) : id;
-  firstPick = null;
-  startGame(first, second);
+  if (firstDeck && !isDuo()) {
+    startGame({ myDeck: firstDeck, foeDeck: aiDeck(id === 'random' ? randomFaction(firstDeck.faction) : id) });
+    return;
+  }
+  chooseDeck(id === 'random' ? randomFaction() : id, onDeck);
+}
+
+// 해적단을 고른 사람이 덱을 정한다. 정해지면 onDone(deck).
+function chooseDeck(faction, onDone) {
+  onDone(recommendedDeck(faction));
+}
+
+function onDeck(deck) {
+  if (firstDeck) { startGame({ myDeck: firstDeck, foeDeck: deck }); return; } // 친구 모드의 2P
+  if (twoPicks()) { firstDeck = deck; showStart(); return; }
+  startGame({ myDeck: deck, foeDeck: aiDeck(randomFaction(deck.faction)) });
 }
 
 function showStart() {
   let seen = false;
   try { seen = !!localStorage.getItem('s2:tutorialSeen'); } catch {}
   $('tut-btn').classList.toggle('fresh', !seen);
-  renderDifficulty();
-  renderMode();
+  renderSettings();
   const list = $('faction-list');
   list.innerHTML = '';
   const dice = document.createElement('button');
   dice.className = 'faction f-random';
   dice.innerHTML = `
     <span class="emblem">🎲</span>
-    <span><div class="fname">무작위</div><div class="fdesc">${Object.keys(FACTIONS).length}개 해적단 중 하나를 무작위로 골라 줍니다.</div></span>`;
+    <span><div class="fname">무작위</div><div class="fdesc">해적단 하나를 골라 줘요.</div></span>`;
   dice.onclick = () => pickFaction('random');
   list.append(dice);
   for (const [id, f] of Object.entries(FACTIONS)) {
@@ -885,7 +722,7 @@ function showStart() {
     b.innerHTML = `
       <span class="emblem">${f.emblem}</span>
       <span><div class="fname">${f.name}</div><div class="fdesc">${f.desc}</div></span>`;
-    if (id === firstPick) b.classList.add('picked');
+    if (id === firstDeck?.faction) b.classList.add('picked');
     b.onclick = () => pickFaction(id);
     list.append(b);
   }
@@ -911,17 +748,18 @@ function quitToHome() {
   showStart();
 }
 
-// rival: 친구 모드의 2P나 직접 고른 AI 상대. 없으면 AI가 다른 해적단 중 하나를 무작위로 고른다.
-async function startGame(factionId, rival = null, { tutorial = false } = {}) {
+// myDeck은 나(친구 모드는 1P), foeDeck은 AI(친구 모드는 2P)의 덱. 순서·난이도·친구 여부는 설정에서 읽는다.
+export async function startGame({ myDeck, foeDeck, tutorial = false }) {
   endTutorial();
+  firstDeck = null;
   tutorialOn = tutorial;
   session++;
-  const others = Object.keys(FACTIONS).filter((f) => f !== factionId);
-  const aiFaction = rival ?? others[Math.floor(Math.random() * others.length)];
+  const factionId = myDeck.faction;
+  const foeFaction = foeDeck.faction;
   // AI 대전: 후공이면 AI가 0번 자리(선공)에 앉는다. 난이도 조건([나, AI])도 자리에 맞춰 뒤집는다.
   const meFirst = tutorial || isDuo() || order === 'first' || (order === 'random' && Math.random() < 0.5);
   const hc = DIFFICULTIES[difficulty].handicap;
-  decks = (meFirst ? [factionId, aiFaction] : [aiFaction, factionId]).map(deckOf);
+  decks = meFirst ? [myDeck, foeDeck] : [foeDeck, myDeck];
   state = createGame(isDuo()
     ? { decks, names: ['1P', '2P'], handicap: DIFFICULTIES.normal.handicap }
     : meFirst
@@ -941,10 +779,10 @@ async function startGame(factionId, rival = null, { tutorial = false } = {}) {
   render(all);
   const diff = DIFFICULTIES[difficulty];
   if (isDuo()) {
-    showBanner(`${FACTIONS[factionId].emblem} 1P VS 2P ${FACTIONS[aiFaction].emblem}<span class="who">1P 먼저!</span>`, 1300);
+    showBanner(`${FACTIONS[factionId].emblem} 1P VS 2P ${FACTIONS[foeFaction].emblem}<span class="who">1P 먼저!</span>`, 1300);
     return;
   }
-  showBanner(`🌊 VS ${FACTIONS[aiFaction].emblem} ${FACTIONS[aiFaction].name}<span class="who">${tutorial ? '🎓 튜토리얼' : `${diff.emoji} ${diff.name}`} · ${meFirst ? '내가 선공' : '내가 후공 🪙'}</span>`, 1300);
+  showBanner(`🌊 VS ${FACTIONS[foeFaction].emblem} ${FACTIONS[foeFaction].name}<span class="who">${tutorial ? '🎓 튜토리얼' : `${diff.emoji} ${diff.name}`} · ${meFirst ? '내가 선공' : '내가 후공 🪙'}</span>`, 1300);
   if (!meFirst) {
     // AI가 먼저 둔다. 시작 배너가 끝난 뒤 AI 차례를 진행한다.
     busy = true;
@@ -1015,7 +853,7 @@ const TUT_STEPS = [
 
 function startTutorial() {
   try { localStorage.setItem('s2:tutorialSeen', '1'); } catch {}
-  startGame('flame', 'deep', { tutorial: true });
+  startGame({ myDeck: recommendedDeck('flame'), foeDeck: recommendedDeck('deep'), tutorial: true });
   state.tutorial = true;
   // 손패를 정해 둔다: 1턴에 낼 잿불 사환, 2턴에 낼 숯불 꼬치꾼, 그 밖에 보여 줄 카드들.
   // 원래 손패는 덱으로 돌려보내고, 덱에서 같은 카드를 꺼낸다(없으면 새로 만든다).
