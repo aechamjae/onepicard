@@ -578,21 +578,28 @@ async function endTurn() {
   else await runAI();
 }
 
-// 친구 모드: 화면을 가리고, 넘겨받은 사람이 누르면 그 사람 시점으로 뒤집는다.
-function handOff() {
-  if (state.winner !== null) { busy = false; return; }
-  $('handoff-title').textContent = `${state.players[state.current].name} 차례`;
-  $('handoff-emoji').textContent = FACTIONS[state.players[state.current].factionId].emblem;
+// 친구 모드: 화면을 가린다. 넘겨받은 사람이 누르면 onReady.
+let onReady = null;
+function cover(who, emoji, ready) {
+  $('handoff-title').textContent = `${who} 차례`;
+  $('handoff-emoji').textContent = emoji;
   $('handoff').hidden = false;
+  onReady = ready;
 }
 
-function takeOver() {
-  $('handoff').hidden = true;
+// 넘겨받은 사람 시점으로 뒤집는다.
+function handOff(banner) {
+  if (state.winner !== null) { busy = false; return; }
+  const p = state.players[state.current];
+  cover(p.name, FACTIONS[p.factionId].emblem, () => takeOver(banner));
+}
+
+function takeOver(banner = '') {
   ME = state.current;
   FOE = 1 - ME;
   busy = false;
   render();
-  showBanner(`⚓ ${state.players[ME].name} 차례!`, 900);
+  showBanner(`${banner || '⚓'} ${state.players[ME].name} 차례!`, 900);
 }
 
 async function runAI() {
@@ -780,6 +787,11 @@ function chooseDeck(faction, onDone) {
 }
 
 function chooseDraft(faction, onDone) {
+  // 친구와 대결은 저장하지 않는다. 혼자 하던 드래프트는 그대로 남는다.
+  if (isDuo()) {
+    openDraft(faction, { onDone, onBack: showStart, keep: false, who: firstDeck ? '2P' : '1P', startLabel: firstDeck ? '⚔️ 대전 시작' : '✔ 이 덱으로' });
+    return;
+  }
   const saved = loadSave().draft;
   if (saved && saved.faction !== faction) { toast('고르던 드래프트가 있어요. 이어 하거나 버린 뒤 새로 시작해 주세요.'); return; }
   openDraft(faction, { onDone, onBack: showStart, startLabel: twoPicks() ? '✔ 이 덱으로' : '⚔️ 대전 시작' });
@@ -800,7 +812,12 @@ function renderResume() {
 
 function onDeck(deck) {
   if (firstDeck) { startGame({ myDeck: firstDeck, foeDeck: deck }); return; } // 친구 모드의 2P
-  if (twoPicks()) { firstDeck = deck; showStart(); return; }
+  if (twoPicks()) {
+    firstDeck = deck;
+    showStart();
+    if (isDuo() && play === 'draft') cover('2P', '🎴', () => {}); // 1P가 고른 카드가 보이지 않게 넘긴다
+    return;
+  }
   startGame({ myDeck: deck, foeDeck: aiDeck(randomFaction(deck.faction)) });
 }
 
@@ -893,7 +910,8 @@ export async function startGame({ myDeck, foeDeck, tutorial = false }) {
   render(all);
   const diff = DIFFICULTIES[difficulty];
   if (isDuo()) {
-    showBanner(`${FACTIONS[factionId].emblem} 1P VS 2P ${FACTIONS[foeFaction].emblem}<span class="who">1P 먼저!</span>`, 1300);
+    busy = true; // 방금 폰을 들고 있던 2P가 1P 손패를 보지 않게 넘기고 시작한다
+    handOff(`${FACTIONS[factionId].emblem} VS ${FACTIONS[foeFaction].emblem}`);
     return;
   }
   showBanner(`🌊 VS ${FACTIONS[foeFaction].emblem} ${FACTIONS[foeFaction].name}<span class="who">${tutorial ? '🎓 튜토리얼' : `${diff.emoji} ${diff.name}`} · ${meFirst ? '내가 선공' : '내가 후공 🪙'}</span>`, 1300);
@@ -1075,7 +1093,7 @@ $('foe-hud').onclick = onFoeShip;
 $('end-btn').onclick = endTurn;
 $('skill-btn').onclick = onSkill;
 $('restart-btn').onclick = showStart;
-$('handoff-btn').onclick = takeOver;
+$('handoff-btn').onclick = () => { $('handoff').hidden = true; onReady(); };
 $('home-btn').onclick = () => { $('quit').hidden = false; };
 $('quit-yes').onclick = quitToHome;
 $('quit-no').onclick = () => { $('quit').hidden = true; };

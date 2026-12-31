@@ -9,6 +9,7 @@ import { curveHtml, isPartner, reactionsHtml, synergiesHtml, synergiesIn } from 
 
 let draft = null;
 let opts = {};
+let leaving = false; // 나가기를 한 번 눌렀는가
 let locked = false; // 고른 카드가 빠지는 동안 한 번 더 눌리지 않게
 
 export const draftCount = (d) => countCards(d) + (d.main ? 1 : 0);
@@ -27,7 +28,9 @@ export function openDraft(factionId, { onDone, onBack = () => {}, keep = true, w
 
 export function closeDraft() {
   $('draft').hidden = true;
-  $('draft-offer').innerHTML = '';
+  // 친구와 대결에서 다음 사람에게 남지 않게 모두 비운다
+  $('draft-list').hidden = true;
+  for (const id of ['draft-offer', 'draft-list-body', 'draft-curve', 'draft-attrs', 'draft-syn']) $(id).innerHTML = '';
 }
 
 function pick(id, item) {
@@ -40,6 +43,8 @@ function pick(id, item) {
 }
 
 function render() {
+  leaving = false;
+  $('draft-back').textContent = '🏠 홈';
   const f = FACTIONS[draft.faction];
   const mine = [draft.main, ...Object.keys(draft.cards)].filter(Boolean);
   $('draft-title').textContent = `${opts.who ? `${opts.who} · ` : ''}${f.emblem} ${f.name}`;
@@ -80,7 +85,12 @@ function showList() {
   $('draft-list').hidden = false;
 }
 
-$('draft-back').onclick = () => { closeDraft(); opts.onBack(); };
+$('draft-back').onclick = () => {
+  // 저장하지 않는 드래프트는 나가면 사라지니 한 번 묻는다
+  if (!opts.keep && draft.main && !leaving) { leaving = true; $('draft-back').textContent = '정말 나가기'; return; }
+  closeDraft();
+  opts.onBack();
+};
 $('draft-detail').onclick = showList;
 $('draft-list-close').onclick = () => { $('draft-list').hidden = true; };
 $('draft-list').onclick = (e) => { if (e.target.id === 'draft-list') $('draft-list').hidden = true; };
