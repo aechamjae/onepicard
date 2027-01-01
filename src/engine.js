@@ -40,7 +40,7 @@ function makePlayer(name, factionId, isAI, rng, hull) {
     name, factionId, isAI,
     hull, maxHull: hull, treasure: 0,
     maxWind: 0, wind: 0, fatigue: 0, skillUsed: false, discount: 0, played: 0,
-    deployed: [], // 이번 판에 손에서 낸 진화 카드(defId)
+    deployed: {}, // 진화 카드별로 마지막 진화 뒤 손에서 낸 횟수
     deck: buildDeck(factionId, rng), hand: [], board: [],
   };
 }
@@ -275,6 +275,9 @@ export function costOf(p, card) {
 // 선원에게 피해를 준다. 탄성이 있으면 1 줄어든다. 실제로 들어간 피해를 돌려준다.
 // blow: 선원끼리 싸울 때의 타격. 공격력 0이라도 보호막은 깨뜨린다(돌벽 반격 등).
 // melt: 탄성을 무시하는 피해(불에 타는 피해, 되살아난 망령의 타격).
+// 진화 기사: 내 턴에 공격하지 않고 버티면 다음 공격 전까지 받는 피해가 절반(올림)이다.
+export const bracing = (c) => !!CARDS[c.defId].brace && !c.attacked;
+
 function hurt(crew, n, blow = false, melt = false) {
   if (n <= 0 && !(blow && crew.shield)) return 0;
   if (crew.shield) {
@@ -282,7 +285,8 @@ function hurt(crew, n, blow = false, melt = false) {
     rouse(crew);
     return 0;
   }
-  const dealt = hasKeyword(crew, 'elastic') && !melt ? Math.max(0, n - 1) : n;
+  const blunt = bracing(crew) ? Math.ceil(n / 2) : n;
+  const dealt = hasKeyword(crew, 'elastic') && !melt ? Math.max(0, blunt - 1) : blunt;
   crew.hp -= dealt;
   if (dealt > 0 && crew.hp > 0) rouse(crew);
   return dealt;
@@ -308,8 +312,8 @@ export function cyclePick(p) {
   return p.hand.filter((c) => c.defId !== 'coin').sort((a, b) => CARDS[b.defId].cost - CARDS[a.defId].cost)[0] || null;
 }
 
-// 진화 카드를 이번 판에 이미 낸 적이 있어 지금 내면 진화하는지.
-export const willEvolve = (p, defId) => !!CARDS[defId].evolve && p.deployed.includes(defId);
+// 진화 주기를 다 채워 지금 내면 진화하는지. 주기가 2면 일반·일반·진화 순서로 나온다.
+export const willEvolve = (p, defId) => !!CARDS[defId].evolve && (p.deployed[defId] || 0) >= CARDS[defId].cycles;
 
 function heal(s, p, n) {
   if (n <= 0) return;
@@ -642,7 +646,7 @@ export function applyAction(s, action) {
     if (d.type === 'crew') {
       const evolved = willEvolve(me, card.defId);
       const crew = makeCrew(card.uid, evolved ? d.evolve : card.defId);
-      if (d.evolve && !evolved) me.deployed = [...me.deployed, card.defId];
+      if (d.evolve) me.deployed = { ...me.deployed, [card.defId]: evolved ? 0 : (me.deployed[card.defId] || 0) + 1 };
       if (evolved) log(s, `🧬 「${d.name}」이(가) 진화했다!`);
       boardCrew(s, me, crew, '승선');
       const born = CARDS[crew.defId];
@@ -687,7 +691,7 @@ export function applyAction(s, action) {
       attacker.stealth = false;
       log(s, `🌫 「${CARDS[attacker.defId].name}」이(가) 안개 속에서 튀어나왔다!`);
     }
-    let power = attacker.atk + (attacker.tension || 0);
+    let power = attacker.atk + (attacker.tension || 0) + (CARDS[attacker.defId].powerShot || 0);
     if (attacker.tension) log(s, `🌀 당겨 둔 고무팔이 튕겨 나간다! (공격력 +${attacker.tension})`);
     attacker.tension = 0;
     const aName = CARDS[attacker.defId].name;

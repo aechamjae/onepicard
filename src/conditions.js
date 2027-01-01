@@ -24,9 +24,11 @@ export function cardCondition(me, foe, card) {
   }
   if (kws(d).includes('exchange')) return exchangeHint(me, card.uid, '등가교환');
   if (d.evolve) {
+    const done = me.deployed[card.defId] || 0;
+    const left = d.cycles - done;
     return willEvolve(me, card.defId)
-      ? { tone: 'ok', short: '🧬 진화!', long: `이번 판에 「${d.name}」을(를) 낸 적이 있어 「${CARDS[d.evolve].name}」(으)로 나와요.` }
-      : { tone: 'info', short: '🧬 1/2', long: `지금은 그대로 나오고, 다음에 낼 「${d.name}」부터 진화해요.` };
+      ? { tone: 'ok', short: '🧬 진화!', long: `「${d.name}」을(를) ${d.cycles}번 내서, 이번에는 「${CARDS[d.evolve].name}」(으)로 나와요.` }
+      : { tone: 'info', short: `🧬 ${done}/${d.cycles}`, long: `지금은 그대로 나와요. 「${d.name}」을(를) ${left}번 더 내면 그다음 1장이 진화해요.` };
   }
   const list = foes(foe);
   const count = (f, has, none, n = list.filter(f).length) => (n ? { tone: 'ok', short: has(n), long: '' } : { tone: 'no', short: none, long: '' });

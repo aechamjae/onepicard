@@ -1,7 +1,7 @@
 // AI: 낼 수 있는 카드를 비싼 것부터 내고, 리더 스킬을 쓰고, 공격은 후보마다 미리 쳐 보고 레이스·갑판을 평가해 고른다.
 // 난이도가 낮을수록 정해진 확률로 아무 행동이나 골라 실수한다.
 import { CARDS, FACTIONS } from './cards.js';
-import { RULES, applyAction, canPlay, canUseSkill, costOf, legalAttackTargets, hasKeyword, targetable, hasRoom } from './engine.js';
+import { RULES, bracing, applyAction, canPlay, canUseSkill, costOf, legalAttackTargets, hasKeyword, targetable, hasRoom } from './engine.js';
 
 export const AI_LEVELS = {
   easy: { mistake: 0.55 },
@@ -16,7 +16,8 @@ let lookahead = false;
 const value = (c) => c.atk + c.hp;
 const dmg = (n, target) => {
   if (target.shield) return 0;
-  return hasKeyword(target, 'elastic') ? Math.max(0, n - 1) : n;
+  const blunt = bracing(target) ? Math.ceil(n / 2) : n;
+  return hasKeyword(target, 'elastic') ? Math.max(0, blunt - 1) : blunt;
 };
 
 // 카드별 사용 판단. 대상(uid)을 돌려주거나, 대상 없는 카드면 true, 쓰지 않으려면 false.
@@ -275,7 +276,7 @@ function chooseAttack(s) {
   const losingRace = raceTurns(foe, me) < raceTurns(me, foe);
   const attackers = me.board.filter((c) => c.canAttack).sort((a, b) => b.atk - a.atk);
   for (const a of attackers) {
-    const power = a.atk + (a.tension || 0);
+    const power = a.atk + (a.tension || 0) + (CARDS[a.defId].powerShot || 0);
     const legal = attackTargets(s, pi, a);
     const canHitShip = legal.includes('ship');
     const loot = 1 + (hasKeyword(a, 'plunder') ? 1 : 0);
@@ -355,7 +356,8 @@ function crewWorth(c) {
   if (d.onAllyDeath) w += 2;
   if (d.titan) w += 5; // 쓰러져도 거인이 되어 일어난다
   if (d.onTurnEnd) w += 3;
-  if (d.onKill) w += 2;
+  if (d.onKill || d.brace) w += 2;
+  if (d.powerShot) w += d.powerShot;
   if (hasKeyword(c, 'grow') && c.grown < RULES.growLimit) w += 2;
   if (c.burning) w -= 2.5; // 불이 꺼지지 않아 매 턴 체력이 깎인다
   return w;

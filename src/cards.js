@@ -31,7 +31,7 @@ export const KEYWORDS = {
   material: { name: '재료', desc: '등가교환으로 버려지면 카드에 적힌 효과가 터진다.' },
   awaken: { name: '각성', desc: '피해를 받고 살아남거나 보호막이 깨지면 한 번만 공격력 +2. 그 싸움의 반격에는 더해지지 않는다.' },
   onepunch: { name: '원펀치', desc: '공격해서 피해를 준 적 선원은 남은 체력과 상관없이 쓰러진다. 보호막은 뚫지 못하고, 망령과 거인화는 다시 일어난다.' },
-  evolve: { name: '진화', desc: '이번 판에 같은 이름의 카드를 손에서 낸 적이 있으면, 카드에 적힌 진화한 모습으로 나온다.' },
+  evolve: { name: '진화', desc: '같은 이름의 카드를 카드에 적힌 횟수만큼 손에서 내면, 다음 1장은 진화한 모습으로 나온다. 진화한 뒤에는 처음부터 다시 센다.' },
   spore: { name: '포자', desc: '쓰러지면 적 갑판에 포자(0/1, 공격 불가)를 심는다. 포자는 첫 턴엔 자리만 차지하고, 두 번째로 주인의 턴이 끝날 때 그 배에 1 피해를 주고 시든다. 한 갑판에 3개까지. 갑판이 가득 차도 선원을 낼 수 있고, 그때 포자 하나를 밟아 없애며 그 선원이 1 피해를 받는다.' },
 };
 
@@ -1064,18 +1064,18 @@ export const CARDS = {
 
   // ── 클래시 로얄 ──
   goblin: { name: '고블린', type: 'crew', cost: 1, atk: 2, hp: 1, art: '🧌', keywords: ['charge'], text: '' },
-  knight: { name: '기사', type: 'crew', cost: 3, atk: 3, hp: 4, art: '🗡️', keywords: ['evolve'], evolve: 'evoknight', text: '진화: 진화 기사(4/5).' },
-  evoknight: { name: '진화 기사', type: 'crew', cost: 3, atk: 4, hp: 5, art: '⚜️', token: true, text: '' },
+  knight: { name: '기사', type: 'crew', cost: 3, atk: 3, hp: 4, art: '🗡️', keywords: ['evolve'], evolve: 'evoknight', cycles: 2, text: '2번 내면 다음은 진화 기사(4/6).' },
+  evoknight: { name: '진화 기사', type: 'crew', cost: 3, atk: 4, hp: 6, art: '⚜️', token: true, brace: true, text: '내 턴에 공격하지 않았으면, 다음에 공격할 때까지 받는 피해가 절반(올림).' },
   archer: {
-    name: '아처', type: 'crew', cost: 3, atk: 2, hp: 2, art: '🏹', keywords: ['evolve'], evolve: 'evoarcher',
-    text: '등장: 아처(2/2) 1명이 함께 나온다. 진화: 진화 아처(3/3).',
+    name: '아처', type: 'crew', cost: 3, atk: 2, hp: 2, art: '🏹', keywords: ['evolve'], evolve: 'evoarcher', cycles: 2,
+    text: '등장: 아처(2/2) 1명이 함께 나온다. 2번 내면 다음은 진화 아처(3/3) 2명.',
     onPlay: (g) => g.summon('archermate', 1),
   },
   archermate: { name: '아처', type: 'crew', cost: 1, atk: 2, hp: 2, art: '🏹', token: true, text: '' },
   evoarcher: {
-    name: '진화 아처', type: 'crew', cost: 3, atk: 3, hp: 3, art: '💘', token: true,
-    text: '등장: 아처(2/2) 1명이 함께 나온다.',
-    onPlay: (g) => g.summon('archermate', 1),
+    name: '진화 아처', type: 'crew', cost: 3, atk: 3, hp: 3, art: '💘', token: true, powerShot: 1,
+    text: '등장: 진화 아처 1명이 함께 나온다. 파워 샷: 공격할 때 피해 +1.',
+    onPlay: (g) => g.summon('evoarcher', 1),
   },
   skeletonarmy: {
     name: '해골 군대', type: 'crew', cost: 3, atk: 1, hp: 1, art: '☠️',
@@ -1090,17 +1090,22 @@ export const CARDS = {
     onDeath: (g) => g.damageFoeShip(3),
   },
   musketeer: {
-    name: '머스킷병', type: 'crew', cost: 4, atk: 3, hp: 3, art: '💂‍♀️', keywords: ['evolve'], evolve: 'evomusketeer',
-    text: '등장: 무작위 적 선원에게 2 피해. 진화: 진화 머스킷병(4/4).',
+    name: '머스킷병', type: 'crew', cost: 4, atk: 3, hp: 3, art: '💂‍♀️', keywords: ['evolve'], evolve: 'evomusketeer', cycles: 2,
+    text: '등장: 무작위 적 선원에게 2 피해. 2번 내면 다음은 진화 머스킷병(4/4).',
     onPlay: (g) => { const t = g.randomFoeCrew(); if (t) g.damageCrew(t.uid, 2); },
   },
   evomusketeer: {
     name: '진화 머스킷병', type: 'crew', cost: 4, atk: 4, hp: 4, art: '🎯', token: true,
-    text: '등장: 무작위 적 선원에게 2 피해.',
-    onPlay: (g) => { const t = g.randomFoeCrew(); if (t) g.damageCrew(t.uid, 2); },
+    text: '등장: 저격 3발. 한 발마다 무작위 적 선원에게 2 피해.',
+    onPlay: (g) => {
+      for (let i = 0; i < 3; i++) {
+        const t = g.randomFoeCrew();
+        if (t) g.damageCrew(t.uid, 2);
+      }
+    },
   },
   valkyrie: {
-    name: '발키리', type: 'crew', cost: 4, atk: 3, hp: 4, art: '🪓',
+    name: '발키리', type: 'crew', cost: 4, atk: 3, hp: 5, art: '🪓',
     text: '등장: 적 선원 모두에게 1 피해.',
     onPlay: (g) => g.damageAllFoes(1),
   },
@@ -1110,7 +1115,7 @@ export const CARDS = {
     text: '등장: 하늘에서 뛰어내려 적 선원 모두에게 2 피해.',
     onPlay: (g) => g.damageAllFoes(2),
   },
-  pekka: { name: '페카', type: 'crew', cost: 7, atk: 7, hp: 7, art: '😈', keywords: ['evolve'], evolve: 'evopekka', text: '진화: 진화 페카(7/8).' },
+  pekka: { name: '페카', type: 'crew', cost: 7, atk: 7, hp: 7, art: '😈', keywords: ['evolve'], evolve: 'evopekka', cycles: 1, text: '1번 내면 다음은 진화 페카(7/8).' },
   evopekka: {
     name: '진화 페카', type: 'crew', cost: 7, atk: 7, hp: 8, art: '👿', token: true,
     text: '공격해서 적 선원을 쓰러뜨릴 때마다 체력을 3 회복한다.',
@@ -1351,12 +1356,12 @@ export const FACTIONS = {
   royale: {
     name: '클래시 로얄',
     emblem: '👑',
-    desc: '순환형. 덱을 돌려 같은 카드를 두 번째로 내면 진화한 모습으로 나온다. 떼로 몰아치고 큰 유닛으로 마무리한다.',
+    desc: '순환형. 덱을 돌려 같은 카드를 거듭 내면 진화한 모습으로 나온다. 떼로 몰아치고 큰 유닛으로 마무리한다.',
     skill: {
       name: '카드 순환', art: '🔁', cost: 1, cycles: true,
       text: '손패에서 가장 비싼 카드 1장을 덱 맨 아래에 넣고 카드 1장을 뽑는다. 행운의 동전은 넣지 않는다.',
       effect: (g) => g.cycle(),
     },
-    deck: { goblin: 2, knight: 3, archer: 3, skeletonarmy: 1, demolisher: 2, musketeer: 2, valkyrie: 2, hogrider: 2, megaknight: 1, pekka: 2, thelog: 1, fireball: 1, goblinbarrel: 2, cannon: 1, supply: 1, veteran: 1, carpenter: 1, lookout: 1, royalgolem: 1 },
+    deck: { goblin: 2, knight: 3, archer: 3, skeletonarmy: 1, demolisher: 1, musketeer: 3, valkyrie: 2, hogrider: 2, megaknight: 1, pekka: 2, thelog: 1, fireball: 1, goblinbarrel: 2, cannon: 1, supply: 1, veteran: 1, carpenter: 1, lookout: 1, royalgolem: 1 },
   },
 };
