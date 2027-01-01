@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b1a78"/>
+      <stop offset=".6" stop-color="#6a35c9"/>
+      <stop offset="1" stop-color="#b04fd8"/>
+    </linearGradient>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="420">
+      <stop offset="0" stop-color="#fff0a8"/>
+      <stop offset=".5" stop-color="#ffc933"/>
+      <stop offset="1" stop-color="#f59a1b"/>
+    </linearGradient>
+    <linearGradient id="fire" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb03b"/>
+      <stop offset="1" stop-color="#f0402c"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9beaff"/>
+      <stop offset="1" stop-color="#1e8fe0"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="512" height="512" rx="112"/></clipPath>
+  </defs>
+  <g id="all" clip-path="url(#frame)">
+    <g id="back">
+      <rect x="-64" y="-64" width="640" height="640" fill="url(#night)"/>
+      <!-- 반응이 터지는 빛줄기 -->
+      <g fill="#fff" opacity=".13">
+        <path d="M256 256 L-120 120 L-120 10Z M256 256 L60 -160 L180 -160Z M256 256 L332 -160 L452 -160Z M256 256 L632 10 L632 120Z M256 256 L632 300 L632 420Z M256 256 L-120 420 L-120 300Z"/>
+      </g>
+    </g>
+    <g id="art">
+      <!-- 불 -->
+      <path d="M92 128 C100 92 78 74 96 40 C130 62 156 92 152 132 C166 124 168 110 166 98 C188 128 192 168 168 196 C144 224 88 224 66 192 C46 162 64 134 74 112 C78 122 84 128 92 128Z" transform="translate(-22 44)" fill="url(#fire)" stroke="#5a0f2c" stroke-width="12" stroke-linejoin="round"/>
+      <path d="M96 246 C90 224 104 212 106 192 C124 206 136 226 128 244 C120 260 102 260 96 246Z" transform="translate(-20 0)" fill="#ffe27a"/>
+      <!-- 물 -->
+      <path d="M418 82 C446 124 476 154 476 192 A58 58 0 0 1 360 192 C360 154 390 124 418 82Z" transform="translate(-4 12)" fill="url(#water)" stroke="#0b2f6b" stroke-width="12" stroke-linejoin="round"/>
+      <path d="M382 206 a34 34 0 0 0 24 32" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" opacity=".9"/>
+      <!-- 숫자 2 -->
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path id="two" d="M178 208 C178 110 338 110 338 212 C338 282 214 318 184 392 L346 392" stroke="#3a1206" stroke-width="112"/>
+        <path d="M178 208 C178 110 338 110 338 212 C338 282 214 318 184 392 L346 392" stroke="url(#gold)" stroke-width="86"/>
+      </g>
+      <!-- 반다나 -->
+      <path d="M128 190 C122 96 190 62 258 62 C328 62 394 102 388 196 C330 160 190 156 128 190Z" fill="#e5483d" stroke="#5a0f16" stroke-width="13" stroke-linejoin="round"/>
+      <g fill="#fff"><circle cx="186" cy="124" r="12"/><circle cx="252" cy="98" r="12"/><circle cx="322" cy="124" r="12"/><circle cx="220" cy="146" r="9"/><circle cx="288" cy="146" r="9"/></g>
+      <path d="M384 184 C414 176 434 190 446 214 C422 214 406 210 388 200 M388 192 C410 206 418 230 414 258 C396 242 388 224 380 204" fill="#e5483d" stroke="#5a0f16" stroke-width="12" stroke-linejoin="round"/>
+    </g>
+    <!-- 파도 -->
+    <g id="sea">
+      <path d="M-80 448 Q-40 420 0 448 T80 448 T160 448 T240 448 T320 448 T400 448 T480 448 T560 448 T640 448 V600 H-80Z" fill="#123a8c"/>
+      <path d="M-80 448 Q-40 420 0 448 T80 448 T160 448 T240 448 T320 448 T400 448 T480 448 T560 448 T640 448" fill="none" stroke="#7fe3ff" stroke-width="9" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

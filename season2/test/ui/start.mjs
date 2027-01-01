@@ -12,7 +12,7 @@ run('시작 화면', async ({ open, check, eq }) => {
   const want = await p.evaluate(async () => Object.values((await import('./src/cards.js')).FACTIONS).map((f) => f.name));
   eq('해적단 6개와 무작위', [...names].sort(), [...want, '무작위'].sort());
   eq('해적단 수', want.length, 6);
-  eq('시즌1 버튼 주소', await p.evaluate(() => document.getElementById('s1-btn').getAttribute('href')), '../');
+  eq('시즌1 버튼이 없다', await p.evaluate(() => [...document.querySelectorAll('a, button')].filter((e) => e.textContent.includes('시즌1')).length), 0);
 
   check('처음은 내 덱', (await on('play-list')).includes('내 덱'));
   check('처음은 AI', (await on('mode-list')).includes('AI'));
