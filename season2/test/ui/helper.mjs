@@ -52,6 +52,7 @@ export async function run(name, body) {
   const base = `http://127.0.0.1:${server.address().port}/season2/`;
   const browser = await chromium.launch();
   const fails = [];
+  let opened = 0;
   let passed = 0;
   const check = (label, ok, detail = '') => {
     if (ok) passed++;
@@ -80,6 +81,11 @@ export async function run(name, body) {
     for (const [file, body] of Object.entries(files)) {
       await ctx.route(new RegExp(`/season2/src/${file.replace('.', '\\.')}`), (r) => r.fulfill({ contentType: 'text/javascript', body }));
     }
+    // 난수를 고정해 실패를 다시 볼 수 있게 한다. 다른 판을 보려면 SEED=숫자.
+    await ctx.addInitScript((seed) => {
+      let a = seed;
+      Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    }, Number(process.env.SEED || 1) * 1000 + opened++);
     const page = await ctx.newPage();
     page.on('console', (m) => { if (m.type() === 'error') fails.push(`콘솔 오류: ${m.text()}`); });
     page.on('pageerror', (e) => fails.push(`페이지 오류: ${e.message}`));

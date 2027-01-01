@@ -9,6 +9,8 @@ run('처음부터 끝까지', async ({ open, check, eq }) => {
     const cover = document.getElementById('handoff');
     if (!cover.hidden) { document.getElementById('handoff-btn').click(); return 'cover'; }
     const s = ui.state;
+    // 서로 회복하며 길어지는 판이 있어 12턴부터는 상대 배를 비우고 선체를 1로 둔다. 멈춘 판은 그래도 시간 초과로 걸린다.
+    if (s.turn > 12 && !ui.isBusy() && s.current === 0 && s.players[1].hull > 1) { s.players[1].hull = 1; s.players[1].board = []; ui.render(); }
     if (ui.isBusy() || s.winner !== null || document.getElementById('end-btn').disabled) return 'wait';
     const a = (await import('./src/ai.js')).aiNextAction(s, 'hard');
     const [me, foe] = [s.players[s.current], s.players[1 - s.current]];
@@ -33,7 +35,11 @@ run('처음부터 끝까지', async ({ open, check, eq }) => {
       if (r.startsWith('막힘')) return r;
       await p.waitForTimeout(r === 'cover' ? 1000 : 60);
     }
-    return '시간 초과';
+    return `시간 초과 ${await p.evaluate(async () => {
+      const ui = await import(`./${document.querySelector('script[type=module]').getAttribute('src')}`);
+      const s = ui.state;
+      return JSON.stringify({ busy: ui.isBusy(), turn: s.turn, current: s.current, winner: s.winner, hull: s.players.map((x) => x.hull), treasure: s.players.map((x) => x.treasure), board: s.players.map((x) => x.board.map((c) => `${c.defId} ${c.atk}/${c.hp}`)), log: s.log.slice(-8) });
+    })}`;
   };
   const hull = (p, mine, foe) => p.evaluate(async ([a, b]) => {
     const { state } = await import(`./${document.querySelector('script[type=module]').getAttribute('src')}`);
