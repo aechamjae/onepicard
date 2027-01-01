@@ -2,25 +2,29 @@ import { run, SMALL } from './helper.mjs';
 
 run('드래프트', async ({ open, check, eq }) => {
   const offer = (p) => p.evaluate(() => [...document.querySelectorAll('#draft-offer [data-id]')].map((e) => e.dataset.id));
+  const tags = (p) => p.locator('#draft-offer .draft-n').allInnerTexts();
   const at = (p) => p.innerText('#draft-count');
   const pick = (p, i = 0) => p.evaluate((i) => document.querySelectorAll('#draft-offer [data-id] .card')[i].click(), i);
-  const wait = (p, n) => p.waitForFunction((n) => document.getElementById('draft-count').textContent === `${n}/30`, n, { timeout: 1500 });
+  const wait = (p, n) => p.waitForFunction((n) => document.getElementById('draft-count').textContent === `${n}/11`, n, { timeout: 1500 });
   const start = async (o) => { const p = await open(o); await p.click('#play-list button:has-text("드래프트")'); return p; };
 
   const p = await start();
   await p.click('.faction.f-flame');
   eq('메인 후보 3장', (await offer(p)).length, 3);
   check('메인 후보는 모두 메인', await p.evaluate(async (ids) => { const { CARDS } = await import('./src/cards.js'); return ids.every((id) => CARDS[id].tier === 'main'); }, await offer(p)));
-  eq('0/30에서 시작', await at(p), '0/30');
+  eq('0/11에서 시작', await at(p), '0/11');
+  eq('메인에는 장수가 없다', await tags(p), []);
   await p.waitForTimeout(300); await p.shot('04-draft-main');
 
   // 새로 열어도 같은 후보
   await pick(p, 1); await wait(p, 1);
   await pick(p, 0); await wait(p, 2);
+  eq('후보마다 ×3', await tags(p), ['×3', '×3', '×3']);
+  check('3장씩 들어간다는 안내', (await p.innerText('#draft-ask')).includes('3장씩'));
   const t0 = Date.now();
   const old = await offer(p);
   await pick(p, 0);
-  await p.waitForFunction((old) => JSON.stringify([...document.querySelectorAll('#draft-offer [data-id]')].map((e) => e.dataset.id)) !== old && document.getElementById('draft-count').textContent === '3/30', JSON.stringify(old));
+  await p.waitForFunction((old) => JSON.stringify([...document.querySelectorAll('#draft-offer [data-id]')].map((e) => e.dataset.id)) !== old && document.getElementById('draft-count').textContent === '3/11', JSON.stringify(old));
   check('다음 후보가 금방 나온다', Date.now() - t0 < 400, `${Date.now() - t0}ms`);
   const now = await offer(p);
   await p.reload();
@@ -28,19 +32,19 @@ run('드래프트', async ({ open, check, eq }) => {
   await p.shot('04-resume');
   await p.click('#draft-resume button:has-text("이어 하기")');
   eq('이어서 같은 후보', await offer(p), now);
-  eq('이어서 같은 장수', await at(p), '3/30');
+  eq('이어서 같은 횟수', await at(p), '3/11');
 
-  // 홈으로 갔다 와도 그대로, 두 번 눌러도 한 장
+  // 홈으로 갔다 와도 그대로, 두 번 눌러도 한 번
   await p.click('#draft-back');
   check('홈에서도 이어 하기', await p.isVisible('#draft-resume'));
   await p.click('#draft-resume button:has-text("이어 하기")');
   eq('홈에 다녀와도 같은 후보', await offer(p), now);
   await p.evaluate(() => { const c = document.querySelector('#draft-offer [data-id] .card'); c.click(); c.click(); });
   await p.waitForTimeout(400);
-  eq('두 번 눌러도 한 장', await at(p), '4/30');
+  eq('두 번 눌러도 한 번', await at(p), '4/11');
 
   // 위쪽 요약
-  for (let n = 4; n < 12; n++) { await pick(p, n % 3); await wait(p, n + 1); }
+  for (let n = 4; n < 8; n++) { await pick(p, n % 3); await wait(p, n + 1); }
   check('비용 그래프', await p.locator('#draft-curve i').count() === 8);
   check('지금까지의 속성', (await p.innerText('#draft-attrs')).trim().length > 0);
   check('시너지 칸', await p.locator('#draft-syn').count() === 1);
@@ -66,7 +70,10 @@ run('드래프트', async ({ open, check, eq }) => {
   check('버리면 사라진다', !(await q.isVisible('#draft-resume')) && (await q.save()).draft === null);
 
   // 끝까지 골라 대전
-  for (let n = 12; n < 30; n++) { await pick(p, 0); await wait(p, n + 1); }
+  for (let n = 8; n < 11; n++) {
+    if (n === 10) { eq('마지막은 ×2', await tags(p), ['×2', '×2', '×2']); check('마지막 안내', (await p.innerText('#draft-ask')).includes('2장씩')); }
+    await pick(p, 0); await wait(p, n + 1);
+  }
   check('다 고르면 대전 시작 버튼', await p.isVisible('#draft-start'));
   eq('다 고른 덱도 저장돼 있다', (await p.save()).draft.offer, null);
   await p.shot('04-draft-done');

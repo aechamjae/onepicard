@@ -918,7 +918,8 @@ a.ghost { font-family: var(--display); border-radius: 999px; color: var(--ink); 
 .draft-item .card .text { display: block; font-size: .7rem; }
 .draft-item .chip { font-size: .62rem; padding: 1px 6px; }
 .draft-item .link { width: 32px; height: 32px; font-size: 1.05rem; top: -12px; right: -10px; }
-.draft-tag { min-height: 1.2em; font-size: .72rem; color: var(--gold); }
+.draft-tag { min-height: 1.5em; display: flex; align-items: center; gap: 6px; font-size: .72rem; color: var(--gold); }
+.draft-n { font-family: var(--display); font-size: 1.05rem; line-height: 1; }
 .draft-item.picked { transform: translateY(-14px) scale(1.06); filter: brightness(1.25); transition: transform .15s, filter .15s; }
 .draft-offer:has(.picked) .draft-item:not(.picked) { opacity: .15; transform: scale(.92); transition: all .15s; }
 @keyframes dealt { from { opacity: 0; transform: translateY(14px); } }

@@ -1,8 +1,7 @@
-// 🎴 드래프트 화면: 3장 중 1장씩 골라 30장을 만든다. 후보는 draft.js가 정하고, 고를 때마다 저장한다.
+// 🎴 드래프트 화면: 3장 중 1장씩 11번 골라 30장을 만든다. 후보는 draft.js가 정하고, 고를 때마다 저장한다.
 import { CARDS, FACTIONS } from './cards.js';
 import { ATTRS } from './attrs.js';
-import { DECK_SIZE, countCards } from './deck.js';
-import { startDraft, pickDraft } from './draft.js';
+import { PICKS, copiesFor, picksDone, pickDraft, startDraft } from './draft.js';
 import { loadSave, setDraft } from './save.js';
 import { $, cardEl, inspectCard, holdable, josa } from './ui-card.js';
 import { curveHtml, isPartner, reactionsHtml, synergiesHtml, synergiesIn } from './ui-build.js';
@@ -12,7 +11,7 @@ let opts = {};
 let leaving = false; // 나가기를 한 번 눌렀는가
 let locked = false; // 고른 카드가 빠지는 동안 한 번 더 눌리지 않게
 
-export const draftCount = (d) => countCards(d) + (d.main ? 1 : 0);
+export const draftProgress = (d) => `${picksDone(d)}/${PICKS}`;
 
 // 저장된 드래프트가 있으면 이어서, 없으면 새로 고른다. onDone(deck): 다 고르고 시작을 눌렀을 때.
 // keep: false면 저장하지 않는다(친구와 대결). who: 화면에 적을 사람.
@@ -48,7 +47,7 @@ function render() {
   const f = FACTIONS[draft.faction];
   const mine = [draft.main, ...Object.keys(draft.cards)].filter(Boolean);
   $('draft-title').textContent = `${opts.who ? `${opts.who} · ` : ''}${f.emblem} ${f.name}`;
-  $('draft-count').textContent = `${draftCount(draft)}/${DECK_SIZE}`;
+  $('draft-count').textContent = draftProgress(draft);
   $('draft-curve').innerHTML = curveHtml(draft);
   const attrs = {};
   for (const id of mine) attrs[CARDS[id].attr] = (attrs[CARDS[id].attr] || 0) + (draft.cards[id] || 1);
@@ -60,7 +59,7 @@ function render() {
   box.innerHTML = '';
   $('draft-start').hidden = !!draft.offer;
   $('draft-start').textContent = opts.startLabel;
-  $('draft-ask').textContent = !draft.offer ? '다 골랐어요!' : draft.main ? '한 장을 골라요. 길게 누르면 자세히 보여요.' : '덱의 중심이 될 메인 카드를 골라요.';
+  $('draft-ask').textContent = !draft.offer ? '다 골랐어요!' : draft.main ? `고른 카드가 ${Math.max(...draft.offer.map((id) => copiesFor(draft, id)))}장씩 들어가요. 길게 누르면 자세히 보여요.` : '덱의 중심이 될 메인 카드를 골라요.';
   for (const id of draft.offer ?? []) {
     const item = document.createElement('div');
     item.className = 'draft-item';
@@ -70,7 +69,7 @@ function render() {
     item.append(el);
     const mate = mine.find((x) => x !== id && isPartner(x, id));
     const have = draft.cards[id];
-    item.insertAdjacentHTML('beforeend', `<span class="draft-tag">${mate ? `${josa(CARDS[mate].name, '과', '와')} 시너지` : have ? `${have}장 있어요` : ''}</span>`);
+    item.insertAdjacentHTML('beforeend', `<span class="draft-tag">${draft.main ? `<b class="draft-n">×${copiesFor(draft, id)}</b>` : ''}${mate ? `${josa(CARDS[mate].name, '과', '와')} 시너지` : have ? `${have}장 있어요` : ''}</span>`);
     if (mate) item.insertAdjacentHTML('beforeend', '<span class="link">🔗</span>');
     box.append(item);
   }

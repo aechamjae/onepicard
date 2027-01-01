@@ -68,14 +68,14 @@ run('친구와 대결', async ({ open, check, eq }) => {
   const kept = JSON.stringify((await d.save()).draft);
   check('혼자 하던 드래프트 이어 하기는 안 보인다', !(await d.isVisible('#draft-resume')));
   await d.click('.faction.f-flame');
-  check('1P 드래프트', (await d.innerText('#draft-title')).includes('1P') && await d.innerText('#draft-count') === '0/30');
+  check('1P 드래프트', (await d.innerText('#draft-title')).includes('1P') && await d.innerText('#draft-count') === '0/11');
   await d.evaluate(() => document.querySelector('#draft-offer [data-id] .card').click());
-  await d.waitForFunction(() => document.getElementById('draft-count').textContent === '1/30');
+  await d.waitForFunction(() => document.getElementById('draft-count').textContent === '1/11');
   await d.click('#draft-back');
   check('나가기 전에 한 번 묻는다', await d.isVisible('#draft'));
   await d.click('#draft-detail'); await d.click('#draft-list-close'); // 고른 카드 목록도 열어 둔 적이 있다
   await pickAll(d);
-  eq('1P 30장', await d.innerText('#draft-count'), '30/30');
+  eq('1P 11번', await d.innerText('#draft-count'), '11/11');
   await d.click('#draft-start');
   check('가림 화면에 2P', await d.isVisible('#handoff') && (await d.innerText('#handoff-title')).includes('2P'));
   await d.waitForTimeout(200); await d.shot('06-handoff-draft');
@@ -88,7 +88,7 @@ run('친구와 대결', async ({ open, check, eq }) => {
   eq('2P가 볼 화면에 1P 카드가 없다', await leak(), '');
   await d.shot('06-pick2');
   await d.click('.faction.f-monkey');
-  check('2P 드래프트는 처음부터', (await d.innerText('#draft-title')).includes('2P') && await d.innerText('#draft-count') === '0/30');
+  check('2P 드래프트는 처음부터', (await d.innerText('#draft-title')).includes('2P') && await d.innerText('#draft-count') === '0/11');
   await pickAll(d);
   await d.click('#draft-start');
   check('2P가 끝나면 1P에게 넘긴다', await d.isVisible('#handoff') && (await d.innerText('#handoff-title')).includes('1P'));
@@ -107,7 +107,7 @@ run('친구와 대결', async ({ open, check, eq }) => {
   check('아직 고르지 않았으면 바로 나간다', !(await s.isVisible('#draft')));
   await s.click('.faction.f-flame');
   await s.evaluate(() => document.querySelector('#draft-offer [data-id] .card').click());
-  await s.waitForFunction(() => document.getElementById('draft-count').textContent === '1/30');
+  await s.waitForFunction(() => document.getElementById('draft-count').textContent === '1/11');
   await s.click('#draft-back'); await s.click('#draft-back');
   check('두 번 누르면 나간다', !(await s.isVisible('#draft')) && await s.isVisible('#start'));
   eq('가로 넘침 없음', await s.overflowX(), 0);

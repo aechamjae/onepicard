@@ -15,7 +15,7 @@ import { $, sleep, cardEl, stunKey, inspectCard, fullList, toast, fxEnabled, mar
 import { autoDraft } from './draft.js';
 import { loadSave, addWin, ownsMain, setDraft } from './save.js';
 import { openDecks } from './ui-build.js';
-import { openDraft, draftCount } from './ui-draft.js';
+import { openDraft, draftProgress } from './ui-draft.js';
 import { openGacha, canDrawFree, anyFree } from './ui-gacha.js';
 
 // 화면 아래쪽(나)과 위쪽(상대)에 놓일 플레이어. 친구 모드에서는 턴마다 뒤바뀐다.
@@ -735,7 +735,7 @@ function renderSettings() {
     ['first', '⚔️ 선공', '먼저 시작하지만 시작 카드가 1장 적어요.'],
     ['second', '🪙 후공', '후공은 카드 1장을 더 받고 행운의 동전을 받아요.'],
   ], order, (id) => { order = id; remember('s2:order', id); });
-  $('play-desc').textContent = play === 'deck' ? '뽑은 메인 카드로 짠 덱을 써요.' : '카드를 3장 중 1장씩 골라 그 자리에서 덱을 만들어요.';
+  $('play-desc').textContent = play === 'deck' ? '뽑은 메인 카드로 짠 덱을 써요.' : '3장 중 1장씩 11번 골라 덱을 만들어요.';
   $('diff-desc').textContent = DIFFICULTIES[difficulty].desc;
   for (const id of ['diff-wrap', 'diff-desc', 'rival-wrap', 'order-wrap']) $(id).hidden = isDuo();
   const title = $('pick-title');
@@ -793,7 +793,7 @@ function renderResume() {
   $('pick-title').hidden = !!saved;
   if (!saved) return;
   const f = FACTIONS[saved.faction];
-  box.innerHTML = `<span>고르던 드래프트<br><b>${f.emblem} ${f.name} ${draftCount(saved)}/30</b></span><button class="go">이어 하기</button><button class="ghost drop">버리기</button>`;
+  box.innerHTML = `<span>고르던 드래프트<br><b>${f.emblem} ${f.name} ${draftProgress(saved)}</b></span><button class="go">이어 하기</button><button class="ghost drop">버리기</button>`;
   box.querySelector('.go').onclick = () => chooseDraft(saved.faction, onDeck);
   box.querySelector('.drop').onclick = () => { setDraft(loadSave(), null); showStart(); };
 }
