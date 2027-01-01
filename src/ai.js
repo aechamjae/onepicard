@@ -1,7 +1,7 @@
 // AI: 낼 수 있는 카드를 비싼 것부터 내고, 리더 스킬을 쓰고, 공격은 후보마다 미리 쳐 보고 레이스·갑판을 평가해 고른다.
 // 난이도가 낮을수록 정해진 확률로 아무 행동이나 골라 실수한다.
 import { CARDS, FACTIONS } from './cards.js';
-import { RULES, bracing, applyAction, canPlay, canUseSkill, costOf, legalAttackTargets, hasKeyword, targetable, hasRoom } from './engine.js';
+import { RULES, bracing, cyclePick, returnPick, applyAction, canPlay, canUseSkill, costOf, legalAttackTargets, hasKeyword, targetable, hasRoom } from './engine.js';
 
 export const AI_LEVELS = {
   easy: { mistake: 0.55 },
@@ -155,8 +155,13 @@ const SKILL_AI = {
   zoo: (me) => hasRoom(me),
   mush: (me, foe) => foe.board.length < RULES.boardLimit,
   hero: (me) => strongest(me.board, value),
-  // 당분간 못 낼 비싼 카드만 돌린다.
-  royale: (me) => Math.max(0, ...me.hand.map((c) => CARDS[c.defId].cost)) > me.maxWind + 1,
+  // 당분간 못 낼 비싼 카드를 돌리거나, 바람이 남았을 때 일반 카드를 낸 적 있는 진화 카드로 바꾼다.
+  royale: (me) => {
+    const pick = cyclePick(me);
+    if (!pick) return false;
+    const back = returnPick(me);
+    return CARDS[pick.defId].cost > me.maxWind + 1 || (!CARDS[pick.defId].evolve && !!back && !!CARDS[back.defId].evolve);
+  },
   merchant: (me, foe) => strongest(foe.board.filter((c) => c.atk >= 3 && !c.frozen), (c) => c.atk),
 };
 

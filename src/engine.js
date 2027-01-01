@@ -41,6 +41,7 @@ function makePlayer(name, factionId, isAI, rng, hull) {
     hull, maxHull: hull, treasure: 0,
     maxWind: 0, wind: 0, fatigue: 0, skillUsed: false, discount: 0, played: 0,
     deployed: {}, // 진화 카드별로 마지막 진화 뒤 손에서 낸 횟수
+    used: [], // 이번 판에 손에서 낸 카드(defId, 겹치지 않게)
     deck: buildDeck(factionId, rng), hand: [], board: [],
   };
 }
@@ -307,9 +308,15 @@ function rouse(crew) {
   crew.roused = (crew.roused || 0) + up;
 }
 
-// 카드 순환으로 덱에 넣을 카드: 손패에서 가장 비싼 카드(행운의 동전은 빼고).
+// 카드 순환으로 덱에 넣을 카드: 손패에서 가장 비싼 카드. 행운의 동전과 지금 내면 진화하는 카드는 넣지 않는다.
 export function cyclePick(p) {
-  return p.hand.filter((c) => c.defId !== 'coin').sort((a, b) => CARDS[b.defId].cost - CARDS[a.defId].cost)[0] || null;
+  return p.hand.filter((c) => c.defId !== 'coin' && !willEvolve(p, c.defId)).sort((a, b) => CARDS[b.defId].cost - CARDS[a.defId].cost)[0] || null;
+}
+
+// 카드 순환으로 찾아올 카드: 이번 판에 낸 적 있는 카드. 진화까지 적게 남은 것, 나머지 순서로 고른다. 없으면 null(덱 맨 위를 뽑는다).
+export function returnPick(p) {
+  const left = (c) => (CARDS[c.defId].evolve ? CARDS[c.defId].cycles - (p.deployed[c.defId] || 0) : 9);
+  return p.deck.filter((c) => p.used.includes(c.defId)).reverse().sort((a, b) => left(a) - left(b))[0] || null;
 }
 
 // 진화 주기를 다 채워 지금 내면 진화하는지. 주기가 2면 일반·일반·진화 순서로 나온다.
@@ -343,11 +350,13 @@ function effectApi(s, pi) {
       if (d.onDiscard) d.onDiscard(api);
       return true;
     },
-    // 카드 순환: 가장 비싼 손패 1장을 덱 맨 아래에 넣고 1장 뽑는다.
+    // 카드 순환: 가장 비싼 손패 1장을 덱 맨 아래에 넣고, 낸 적 있는 카드를 덱에서 먼저 찾아 1장 뽑는다.
     cycle: () => {
       const pick = cyclePick(me);
       if (!pick) return;
       me.hand = me.hand.filter((c) => c !== pick);
+      const found = returnPick(me);
+      if (found) me.deck = [...me.deck.filter((c) => c !== found), found];
       me.deck.unshift({ uid: pick.uid, defId: pick.defId });
       log(s, `🔁 ${me.name}이(가) 카드 1장을 덱 맨 아래에 넣었다.`);
       drawCards(s, pi, 1);
@@ -642,6 +651,7 @@ export function applyAction(s, action) {
     const tailwind = (d.keywords || []).includes('tailwind');
     if (!tailwind) me.discount = 0;
     me.hand.splice(action.handIndex, 1);
+    if (!me.used.includes(card.defId)) me.used = [...me.used, card.defId];
     const g = effectApi(s, pi);
     if (d.type === 'crew') {
       const evolved = willEvolve(me, card.defId);

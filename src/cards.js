@@ -1105,7 +1105,7 @@ export const CARDS = {
     },
   },
   valkyrie: {
-    name: '발키리', type: 'crew', cost: 4, atk: 3, hp: 5, art: '🪓',
+    name: '발키리', type: 'crew', cost: 4, atk: 3, hp: 4, art: '🪓',
     text: '등장: 적 선원 모두에게 1 피해.',
     onPlay: (g) => g.damageAllFoes(1),
   },
@@ -1359,9 +1359,9 @@ export const FACTIONS = {
     desc: '순환형. 덱을 돌려 같은 카드를 거듭 내면 진화한 모습으로 나온다. 떼로 몰아치고 큰 유닛으로 마무리한다.',
     skill: {
       name: '카드 순환', art: '🔁', cost: 1, cycles: true,
-      text: '손패에서 가장 비싼 카드 1장을 덱 맨 아래에 넣고 카드 1장을 뽑는다. 행운의 동전은 넣지 않는다.',
+      text: '손패에서 가장 비싼 카드 1장을 덱 맨 아래에 넣고, 이번 판에 낸 적 있는 카드를 덱에서 1장 뽑는다(진화가 가까운 것 먼저, 없으면 맨 위 카드). 행운의 동전과 진화할 차례인 카드는 넣지 않는다.',
       effect: (g) => g.cycle(),
     },
-    deck: { goblin: 2, knight: 3, archer: 3, skeletonarmy: 1, demolisher: 1, musketeer: 3, valkyrie: 2, hogrider: 2, megaknight: 1, pekka: 2, thelog: 1, fireball: 1, goblinbarrel: 2, cannon: 1, supply: 1, veteran: 1, carpenter: 1, lookout: 1, royalgolem: 1 },
+    deck: { goblin: 1, knight: 3, archer: 3, skeletonarmy: 1, demolisher: 2, musketeer: 3, valkyrie: 2, hogrider: 2, megaknight: 1, pekka: 2, thelog: 1, fireball: 1, goblinbarrel: 2, cannon: 1, supply: 1, veteran: 1, carpenter: 1, lookout: 1, royalgolem: 1 },
   },
 };

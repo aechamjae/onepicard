@@ -1,7 +1,7 @@
 // 상황에 따라 효과가 달라지는 카드·리더 스킬이 "지금 내면 어떻게 되는지" 미리 알려 준다.
 // 돌려주는 값: { tone: 'ok' | 'no' | 'info', short: 카드 위 꼬리표, long: 안내 문장 } 또는 null(알릴 것 없음).
 import { CARDS } from './cards.js';
-import { exchangePick, targetable, cyclePick, willEvolve } from './engine.js';
+import { exchangePick, targetable, cyclePick, returnPick, willEvolve } from './engine.js';
 
 const kws = (d) => d.keywords || [];
 const foes = (foe) => targetable(foe.board).filter((c) => !CARDS[c.defId].noAttack);
@@ -82,8 +82,9 @@ export function skillCondition(me, foe) {
   if (id === 'alchemy') return exchangeHint(me, null, '돌벽');
   if (id === 'royale') {
     const pick = cyclePick(me);
+    const back = returnPick(me);
     return pick
-      ? { tone: 'ok', short: `🔁 ${nm(pick)} 넣기`, long: `「${nm(pick)}」을(를) 덱 맨 아래에 넣고 카드 1장을 뽑아요.` }
+      ? { tone: 'ok', short: `🔁 ${nm(pick)} 넣기`, long: `「${nm(pick)}」을(를) 덱 맨 아래에 넣고, ${back ? `낸 적 있는 「${nm(back)}」을(를) 뽑아요` : '낸 적 있는 카드가 덱에 없어 맨 위 카드를 뽑아요'}.` }
       : { tone: 'no', short: '🔁 넣을 카드 없음', long: '덱에 넣을 카드가 없어요.' };
   }
   if (id === 'frost') {
