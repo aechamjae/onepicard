@@ -1,0 +1,73 @@
+// 상황에 따라 효과가 달라지는 카드·리더 스킬이 "지금 내면 어떻게 되는지" 미리 알려 준다.
+// 돌려주는 값: { tone: 'ok' | 'no' | 'info', short: 카드 위 꼬리표, long: 안내 문장 } 또는 null(알릴 것 없음).
+import { CARDS } from './cards.js';
+import { exchangePick, targetable } from './engine.js';
+
+const kws = (d) => d.keywords || [];
+const foes = (foe) => targetable(foe.board).filter((c) => !CARDS[c.defId].noAttack);
+const nm = (c) => CARDS[c.defId].name;
+
+function exchangeHint(me, exceptUid, what) {
+  const pick = exchangePick(me, exceptUid);
+  if (!pick) return { tone: 'no', short: '⚗ 바칠 카드 없음', long: `손패에 바칠 카드가 없어 ${what} 효과는 빠져요. (행운의 동전은 바치지 않아요)` };
+  const mat = kws(CARDS[pick.defId]).includes('material') ? ' 재료 효과도 함께 터져요.' : '';
+  return { tone: 'ok', short: `⚗ ${nm(pick)} 바침`, long: `「${nm(pick)}」을(를) 재료로 바치고 ${what} 효과가 붙어요.${mat}` };
+}
+
+// 손패 카드 하나. me = 카드 주인, foe = 상대.
+export function cardCondition(me, foe, card) {
+  const d = CARDS[card.defId];
+  if (kws(d).includes('trade')) {
+    return me.treasure >= 1
+      ? { tone: 'ok', short: '💰 거래 가능', long: '보물 1개를 자동으로 써서 거래 효과가 붙어요.' }
+      : { tone: 'no', short: '💰 보물 없음', long: '보물이 없어 거래 효과는 빠지고 기본 효과만 나요.' };
+  }
+  if (kws(d).includes('exchange')) return exchangeHint(me, card.uid, '등가교환');
+  const list = foes(foe);
+  const count = (f, has, none, n = list.filter(f).length) => (n ? { tone: 'ok', short: has(n), long: '' } : { tone: 'no', short: none, long: '' });
+  switch (card.defId) {
+    case 'electivire': {
+      const r = count((c) => c.mark === 'grass', (n) => `🌿 묻은 적 ${n}`, '🌿 묻은 적 없음');
+      r.long = r.tone === 'ok' ? '🌿가 묻은 적 선원 모두에게 2 피해.' : '🌿가 묻은 적 선원이 없어 효과가 없어요.';
+      return r;
+    }
+    case 'diego': {
+      const r = count((c) => c.frozen, (n) => `🃏 카드 ${Math.min(3, n)}장`, '❄ 언 적 없음');
+      r.long = r.tone === 'ok' ? `얼어붙은 적 덕분에 ${r.short.slice(3)}을 뽑아요.` : '얼어붙은 적 선원이 없어 카드를 뽑지 않아요.';
+      return r;
+    }
+    case 'ace':
+    case 'volcano':
+    case 'skewer': {
+      const r = count((c) => c.burning, (n) => `🔥 불붙은 적 ${n}`, '🔥 불붙은 적 없음');
+      r.long = r.tone === 'ok' ? `불붙은 적 선원 ${r.short.split(' ').pop()}명에게 효과가 들어가요.` : '불붙은 적 선원이 없어 효과가 없어요.';
+      return r;
+    }
+    case 'scrat': {
+      const r = count((c) => c.frozen, (n) => `❄ 언 적 ${n}`, '❄ 언 적 없음');
+      r.long = r.tone === 'ok' ? '얼어붙은 적 선원 모두에게 3 피해.' : '얼어붙은 적 선원이 없어 효과가 없어요.';
+      return r;
+    }
+    case 'icicle': {
+      const n = list.filter((c) => c.frozen).length;
+      return n
+        ? { tone: 'ok', short: `❄ 언 적 ${n}`, long: `얼어붙은 적 ${n}명 중 하나를 고르면 4 피해, 아니면 2 피해.` }
+        : { tone: 'info', short: '❄ 언 적 없음', long: '얼어붙은 적이 없어 지금은 2 피해만 줘요.' };
+    }
+    default:
+      return null;
+  }
+}
+
+// 리더 스킬.
+export function skillCondition(me, foe) {
+  const id = me.factionId;
+  const list = foes(foe);
+  if (id === 'alchemy') return exchangeHint(me, null, '돌벽');
+  if (id === 'frost') {
+    const n = list.filter((c) => c.frozen).length;
+    return { tone: n ? 'ok' : 'info', short: n ? `언 적 ${n}: 2 피해` : '얼리기만', long: n ? `이미 얼어붙은 적 ${n}명 중 하나를 고르면 2 피해, 아니면 얼려요.` : '얼어붙은 적이 없어 고른 적을 얼려요.' };
+  }
+  return null;
+}
+

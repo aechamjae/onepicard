@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#072536">
+  <title>원피카 2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="icon" href="../icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="원피카 2">
+  <meta name="application-name" content="원피카 2">
+  <link rel="stylesheet" href="style.css?v=202701010349">
+</head>
+<body>
+  <div class="sea" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <h1 class="logo"><span>🤸</span> 원피카 2</h1>
+    <button id="rules-btn" class="ghost">규칙</button>
+  </header>
+
+  <main id="game" hidden>
+    <aside class="side">
+      <section id="foe-hud" class="hud foe" aria-label="상대 배"></section>
+      <div class="controls">
+        <p id="hint"></p>
+        <p id="hint-card" hidden></p>
+        <button id="skill-btn" class="skill-btn"></button>
+        <button id="end-btn">⚓ 턴 종료</button>
+        <div class="mini-btns">
+          <button id="react-btn" class="ghost"><i>⚗️</i>반응표</button>
+          <button id="deck-btn" class="ghost"><i>🃏</i>내 덱</button>
+          <button id="log-btn" class="ghost"><i>📜</i>일지</button>
+          <button id="fx-btn" class="ghost" aria-pressed="true" title="공격 연출 켜기/끄기"><i>✨</i><span>연출 켬</span></button>
+          <button id="rules-btn2" class="ghost"><i>📖</i>규칙</button>
+          <button id="home-btn" class="ghost"><i>🏠</i>홈</button>
+        </div>
+      </div>
+      <section id="my-hud" class="hud me" aria-label="내 배"></section>
+    </aside>
+    <section id="foe-board" class="deck-board foe" aria-label="상대 선원"></section>
+    <section id="my-board" class="deck-board me" aria-label="내 선원"></section>
+    <section id="hand" aria-label="손패"></section>
+  </main>
+
+  <div id="react-ov" class="overlay" hidden>
+    <div class="panel wide-panel react-panel">
+      <div class="bar-head"><h2 class="bar-title">⚗️ 반응표</h2><button id="react-close" class="ghost">닫기</button></div>
+      <p class="sub">적에게 <b>묻은 표식</b>에 <b>다른 속성이 닿으면</b> 터져요. 순서가 반대면 터지지 않아요.</p>
+      <div id="react-table"></div>
+    </div>
+  </div>
+
+  <div id="log-ov" class="overlay" hidden>
+    <div class="panel log-panel">
+      <h2 class="title">📜 항해 일지</h2>
+      <ol id="log"></ol>
+      <button id="log-close">닫기</button>
+    </div>
+  </div>
+
+  <div id="rotate" class="overlay">
+    <div class="panel">
+      <div class="rotate-phone" aria-hidden="true">📱</div>
+      <h2 class="title">가로로 돌려 주세요</h2>
+      <p class="sub">원피카 2는 가로 화면에 맞춰져 있어요.</p>
+      <button id="portrait-btn" class="ghost">그냥 세로로 할게요</button>
+    </div>
+  </div>
+
+  <div id="start" class="overlay">
+    <div class="panel start-panel">
+      <div class="start-head">
+        <div class="start-title">
+          <h2 class="title">원피카 2</h2>
+          <span class="app-version">v3.0.0</span>
+        </div>
+        <nav class="start-nav">
+          <button id="tut-btn" class="ghost">🎓 튜토리얼</button>
+          <button id="dex-btn" class="ghost">📖 도감</button>
+          <button id="stats-btn" class="ghost">📊 전적</button>
+          <button id="notice-btn" class="ghost" type="button" aria-label="공지사항">📢 공지<span class="dot" hidden></span></button>
+          <a id="s1-btn" class="ghost" href="../">⛵ 시즌1</a>
+        </nav>
+      </div>
+      <div class="start-body">
+        <div class="start-set">
+          <div id="play-list" class="diff-list" role="radiogroup" aria-label="덱 정하는 방식"></div>
+          <p id="play-desc" class="diff-desc"></p>
+          <div id="mode-list" class="diff-list" role="radiogroup" aria-label="상대"></div>
+          <div id="diff-wrap" class="diff-wrap">
+            <span class="diff-label">난이도</span>
+            <div id="diff-list" class="diff-list" role="radiogroup" aria-label="난이도"></div>
+          </div>
+          <p id="diff-desc" class="diff-desc"></p>
+          <div id="rival-wrap" class="diff-wrap">
+            <span class="diff-label">상대</span>
+            <div id="rival-list" class="diff-list" role="radiogroup" aria-label="상대 해적단 정하기"></div>
+          </div>
+          <div id="order-wrap" class="diff-wrap">
+            <span class="diff-label">순서</span>
+            <div id="order-list" class="diff-list" role="radiogroup" aria-label="선공 후공 정하기"></div>
+          </div>
+        </div>
+        <div class="start-pick">
+          <p id="pick-title" class="pick-title"></p>
+          <div id="draft-resume" class="draft-resume" hidden></div>
+          <div id="faction-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="decks" class="overlay full" hidden>
+    <div class="panel wide-panel">
+      <div class="bar-head">
+        <button id="decks-back" class="ghost">← 뒤로</button>
+        <h2 id="decks-title" class="bar-title"></h2>
+        <button id="decks-gacha" class="ghost"></button>
+      </div>
+      <div id="decks-list" class="decks-list"></div>
+      <h3 id="decks-rec-title" class="bar-title" hidden>추천 덱 <small>아직 없는 메인도 쓸 수 있어요</small></h3>
+      <div id="decks-rec" class="decks-list"></div>
+    </div>
+  </div>
+
+  <div id="build" class="overlay full" hidden>
+    <div class="panel wide-panel build-panel">
+      <div class="bar-head">
+        <button id="build-back" class="ghost" aria-label="뒤로">←</button>
+        <input id="build-name" type="text" maxlength="14" autocomplete="off" aria-label="덱 이름">
+        <b id="build-count" class="build-count"></b>
+        <button id="build-fill" class="ghost">🪄 추천 채우기</button>
+        <button id="build-save">💾 저장</button>
+      </div>
+      <div class="build-body">
+        <div class="build-left">
+          <div class="build-filter">
+            <div id="build-attrs" class="build-attrs" role="group" aria-label="속성 거르기"></div>
+            <select id="build-cost" aria-label="비용 거르기">
+              <option value="all">비용 전체</option>
+              <option value="1">비용 1</option><option value="2">비용 2</option><option value="3">비용 3</option>
+              <option value="4">비용 4</option><option value="5">비용 5</option><option value="6">비용 6</option>
+              <option value="7">비용 7+</option>
+            </select>
+          </div>
+          <div id="build-pool" class="build-pool"></div>
+        </div>
+        <div class="build-right">
+          <button id="build-main" class="row-card main-row"></button>
+          <div id="build-curve" class="curve" role="img" aria-label="비용 그래프"></div>
+          <div class="build-tabs" role="tablist">
+            <button id="build-tab-list" role="tab"></button>
+            <button id="build-tab-info" role="tab"></button>
+          </div>
+          <div id="build-list" class="build-scroll"></div>
+          <div id="build-info" class="build-scroll" hidden>
+            <div id="build-reactions" class="re-list"></div>
+            <div id="build-synergies" class="syn-list"></div>
+          </div>
+        </div>
+      </div>
+      <div id="build-leave" class="overlay" hidden>
+        <div class="panel">
+          <h2 class="title">저장할까요?</h2>
+          <p class="sub">고친 내용이 아직 저장되지 않았어요.</p>
+          <div class="quit-btns">
+            <button id="leave-save">저장하고 나가기</button>
+            <button id="leave-drop" class="ghost">그냥 나가기</button>
+            <button id="leave-stay" class="ghost">계속 고치기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="draft" class="overlay full" hidden>
+    <div class="panel wide-panel draft-panel">
+      <div class="bar-head">
+        <button id="draft-back" class="ghost">🏠 홈</button>
+        <h2 id="draft-title" class="bar-title"></h2>
+        <b id="draft-count" class="build-count"></b>
+        <button id="draft-detail" class="ghost">🃏 고른 카드</button>
+      </div>
+      <div class="draft-sum">
+        <div id="draft-curve" class="curve" role="img" aria-label="비용 그래프"></div>
+        <div><div id="draft-attrs" class="draft-attrs"></div><div id="draft-syn"></div></div>
+      </div>
+      <p id="draft-ask"></p>
+      <div id="draft-offer" class="draft-offer"></div>
+      <button id="draft-start" hidden></button>
+    </div>
+  </div>
+  <div id="draft-list" class="overlay" hidden>
+    <div class="panel wide-panel">
+      <div class="bar-head"><h2 class="bar-title">🃏 고른 카드</h2><button id="draft-list-close" class="ghost">닫기</button></div>
+      <div id="draft-list-body"></div>
+    </div>
+  </div>
+
+  <div id="gacha" class="overlay full" hidden>
+    <div class="panel wide-panel">
+      <div class="bar-head">
+        <button id="gacha-close" class="ghost">← 닫기</button>
+        <div id="gacha-tabs" class="gacha-tabs" role="tablist" aria-label="해적단"></div>
+        <span id="gacha-tickets" class="ticket-chip" title="뽑기권"></span>
+        <button id="coupon-btn" class="ghost">🏷️ 쿠폰</button>
+      </div>
+      <h2 id="gacha-name" class="bar-title"></h2>
+      <div id="gacha-cards" class="gacha-cards"></div>
+      <div class="gacha-foot">
+        <button id="gacha-draw"></button>
+        <p id="gacha-note" class="sub"></p>
+      </div>
+    </div>
+    <!-- 보물 상자가 열리며 카드가 뒤집힌다 -->
+    <div id="gacha-show" class="gacha-show" hidden>
+      <div class="chest" aria-hidden="true"><i class="lid"></i><i class="box"></i><i class="ray"></i></div>
+      <div class="flip"><div id="gacha-card" class="flip-front"></div><div class="flip-back">⚓</div></div>
+      <p id="gacha-got" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div id="coupon" class="overlay" hidden>
+    <div class="panel">
+      <h2 class="title">🏷️ 쿠폰</h2>
+      <form id="coupon-form">
+        <input id="coupon-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="쿠폰 코드" aria-label="쿠폰 코드">
+        <button id="coupon-ok">확인</button>
+      </form>
+      <p id="coupon-msg" role="status"></p>
+      <div class="quit-btns">
+        <button id="coupon-reset" class="ghost">🗑️ 수집 초기화</button>
+        <button id="coupon-close" class="ghost">닫기</button>
+      </div>
+      <div id="coupon-ask" hidden>
+        <p>모은 메인과 뽑기권이 모두 사라져요. 짠 덱은 남아요. 초기화할까요?</p>
+        <div class="quit-btns">
+          <button id="coupon-reset-yes">초기화</button>
+          <button id="coupon-reset-no" class="ghost">취소</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2인 모드: 턴이 바뀔 때 상대 손패가 보이지 않게 화면을 가린다 -->
+  <div id="handoff" class="overlay handoff" hidden>
+    <div class="panel">
+      <div id="handoff-emoji" class="big-emoji">📱</div>
+      <h2 id="handoff-title" class="title"></h2>
+      <p class="sub">상대가 화면을 보지 않게 폰을 넘겨 주세요.</p>
+      <button id="handoff-btn">준비됐어요 ⚓</button>
+    </div>
+  </div>
+
+  <div id="quit" class="overlay" hidden>
+    <div class="panel">
+      <div class="big-emoji">🏠</div>
+      <h2 class="title">시작 화면으로 갈까요?</h2>
+      <p class="sub">지금 하던 판은 저장되지 않고 끝납니다.</p>
+      <div class="quit-btns">
+        <button id="quit-yes">그만두기</button>
+        <button id="quit-no" class="ghost">계속하기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="gameover" class="overlay" hidden>
+    <div class="panel">
+      <div id="gameover-emoji" class="big-emoji"></div>
+      <h2 id="gameover-title" class="title"></h2>
+      <p id="gameover-text" class="sub"></p>
+      <p id="gameover-reward" hidden></p>
+      <button id="restart-btn">다시 출항</button>
+    </div>
+  </div>
+
+  <div id="rules" class="overlay" hidden>
+    <div class="panel rules">
+      <h2 class="title">규칙</h2>
+      <ul>
+        <li><b>승리</b>: 보물 12개를 모으거나 상대 배의 선체(20)를 0으로 만들면 이깁니다.</li>
+        <li><b>바람 ⛵</b>: 매 턴 1씩 늘고(최대 10) 다시 채워집니다. 카드 왼쪽 위 숫자만큼 바람을 써서 카드를 냅니다.</li>
+        <li><b>선원</b>은 낸 다음 턴부터 공격합니다. 선원끼리 싸우면 서로의 공격력만큼 체력이 깎입니다.</li>
+        <li><b>습격</b>: 상대 배를 공격하면 선체를 깎고 <b>보물 1개</b>를 얻습니다.</li>
+        <li><b>전술</b>은 한 번 쓰고 버리는 카드입니다.</li>
+        <li><b>리더 스킬 ✨</b>: 해적단마다 고유 스킬이 있어, 한 턴에 한 번 바람을 써서 쓸 수 있습니다.</li>
+        <li><b>친구와 대결</b>: 둘이서 폰 하나로 번갈아 둡니다. 턴이 끝나면 화면이 가려지니, 폰을 넘긴 뒤 넘겨받은 사람이 누르세요.</li>
+        <li><b>난이도</b>: 시작 조건은 모두 같고 AI 실력만 다릅니다. 쉬움은 자주, 보통은 가끔 실수하고, 어려움은 실수가 없으며, 견문색은 상대의 반격까지 내다보고 둡니다.</li>
+      </ul>
+      <h3>덱</h3>
+      <ul>
+        <li>덱은 <b>메인 카드 1장</b>과 같은 해적단·공용 카드 29장, 모두 30장입니다. 메인은 <b>뽑기</b>로 모으고, AI와의 대결에서 이기면 뽑기권을 1장 받습니다.</li>
+        <li><b>드래프트</b>는 3장 중 1장씩 11번 골라 만든 덱으로 한 판을 둡니다. 일반 카드는 고를 때마다 3장씩(마지막은 2장) 들어갑니다. 없는 메인도 나옵니다.</li>
+      </ul>
+      <h3>속성, 표식, 반응</h3>
+      <div id="attr-rules" class="attr-rules"></div>
+      <ul>
+        <li>모든 카드에는 <b>속성</b>이 하나 있습니다. 선원은 자기 속성의 <b>표식</b>이 묻은 채 갑판에 나옵니다. 공격이나 카드 효과가 상대 선원에게 닿으면 표식이 그 속성으로 바뀝니다. 불이 붙으면 불 표식, 얼면 얼음 표식이 묻습니다. 번개는 표식을 남기지 않습니다.</li>
+        <li>표식이 묻은 선원에게 짝이 맞는 다른 속성이 닿으면 <b>반응</b>이 터지고 표식은 사라집니다. 내 카드를 고르면 터질 반응이 적 선원 위에 미리 보입니다.</li>
+      </ul>
+      <div id="react-rules" class="react-rules"></div>
+      <h3>시너지 🔗</h3>
+      <ul>
+        <li>짝인 두 선원이 내 갑판에 함께 있으면 <b>시너지</b>가 터집니다. 시너지마다 한 판에 한 번뿐입니다. 짝이 갑판에 있는 손패에는 🔗가 붙습니다.</li>
+      </ul>
+      <h3>키워드</h3>
+      <ul id="kw-rules" class="kw-rules"></ul>
+      <ul>
+        <li>후공은 카드를 더 받고 <b>행운의 동전</b>(이번 턴 바람 +1)을 받습니다. 덱이 비면 매 턴 피해가 커집니다.</li>
+      </ul>
+      <h3>조작</h3>
+      <ul>
+        <li>손패를 눌러 내고, 빛나는 내 선원을 누른 뒤 적 선원이나 적 배를 누르면 공격합니다.</li>
+        <li>바다에 있는 카드를 누르면 자세한 설명을 볼 수 있습니다.</li>
+      </ul>
+      <button id="rules-close">닫기</button>
+    </div>
+  </div>
+
+  <div id="dex" class="overlay" hidden>
+    <div class="panel dex-panel">
+      <div class="dex-head">
+        <h2 class="title">📖 카드 도감</h2>
+        <button id="dex-close" class="ghost">닫기</button>
+      </div>
+      <div id="dex-tabs" class="dex-tabs" role="tablist"></div>
+      <div id="dex-attrs" class="dex-tabs" role="tablist"></div>
+      <p id="dex-desc" class="sub"></p>
+      <div id="dex-cards" class="dex-cards"></div>
+    </div>
+  </div>
+
+  <div id="stats" class="overlay" hidden>
+    <div class="panel stats-panel">
+      <div class="dex-head">
+        <h2 class="title">📊 승률·상성</h2>
+        <button id="stats-close" class="ghost">닫기</button>
+      </div>
+      <div id="stats-tabs" class="stats-tabs" role="tablist"></div>
+      <div id="stats-body"></div>
+    </div>
+  </div>
+
+  <div id="deck-ov" class="overlay" hidden>
+    <div class="panel dex-panel">
+      <div class="dex-head">
+        <h2 class="title">🃏 내 덱</h2>
+        <button id="deck-close" class="ghost">닫기</button>
+      </div>
+      <p id="deck-desc" class="sub"></p>
+      <div id="deck-cards" class="dex-cards"></div>
+    </div>
+  </div>
+
+  <div id="inspect" class="overlay" hidden></div>
+  <!-- 튜토리얼: 화면 요소를 짚는 스포트라이트와 말풍선 -->
+  <div id="coach" hidden><div class="coach-spot"></div><div class="coach-bubble" role="dialog" aria-live="polite"></div></div>
+  <!-- 공지사항 -->
+  <div id="notice" class="overlay" hidden>
+    <div class="panel notice-panel">
+      <h2 class="title">📢 공지사항</h2>
+      <div id="notice-body"></div>
+      <button id="notice-close">닫기</button>
+    </div>
+  </div>
+  <div id="banner" aria-live="polite"></div>
+  <div id="toast" role="status"></div>
+
+  <!-- 홈 화면 앱이나 캐시가 예전 index.html을 쓰고 있으면, 최신 버전 번호(version.json)를 캐시 없이 받아 와 새 주소로 다시 연다. -->
+  <script>
+    (function () {
+      var BUILD = '?v=202701010349'.slice(3);
+      fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (!j || !j.v || j.v === BUILD) return;
+          var url = new URL(location.href);
+          if (url.searchParams.get('v') === j.v) return; // 이미 새 주소로 왔는데도 다르면 무한 새로고침을 막는다
+          url.searchParams.set('v', j.v);
+          location.replace(url.toString());
+        })
+        .catch(function () {});
+    })();
+  </script>
+  <!-- 배포할 때마다 v 값을 바꿔 브라우저가 예전 파일을 쓰지 않게 한다: node tools/bump-version.js -->
+  <script type="importmap">
+    {
+      "imports": {
+        "./src/attrs.js": "./src/attrs.js?v=202701010349",
+        "./src/cards.js": "./src/cards.js?v=202701010349",
+        "./src/synergies.js": "./src/synergies.js?v=202701010349",
+        "./src/decks.js": "./src/decks.js?v=202701010349",
+        "./src/deck.js": "./src/deck.js?v=202701010349",
+        "./src/draft.js": "./src/draft.js?v=202701010349",
+        "./src/save.js": "./src/save.js?v=202701010349",
+        "./src/engine.js": "./src/engine.js?v=202701010349",
+        "./src/ai.js": "./src/ai.js?v=202701010349",
+        "./src/difficulty.js": "./src/difficulty.js?v=202701010349",
+        "./src/matchups.js": "./src/matchups.js?v=202701010349",
+        "./src/conditions.js": "./src/conditions.js?v=202701010349",
+        "./src/stats.js": "./src/stats.js?v=202701010349",
+        "./src/fx.js": "./src/fx.js?v=202701010349",
+        "./src/notice.js": "./src/notice.js?v=202701010349",
+        "./src/ui-card.js": "./src/ui-card.js?v=202701010349",
+        "./src/ui-gacha.js": "./src/ui-gacha.js?v=202701010349",
+        "./src/ui-build.js": "./src/ui-build.js?v=202701010349",
+        "./src/ui-draft.js": "./src/ui-draft.js?v=202701010349"
+      }
+    }
+  </script>
+  <script type="module" src="src/ui.js?v=202701010349"></script>
+</body>
+</html>
