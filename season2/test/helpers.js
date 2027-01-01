@@ -36,7 +36,7 @@ export function board(mine, theirs) {
   s.players.forEach((p, i) => {
     p.hand = [];
     p.maxWind = p.wind = 10;
-    p.board = (i ? theirs : mine).map((id) => makeCrew(id));
+    p.board = (i ? theirs : mine).map((id) => Object.assign(makeCrew(id), { mark: null })); // 등장할 때의 표식은 지우고, 필요한 표식은 테스트가 직접 묻힌다
   });
   for (const c of s.players[0].board) c.canAttack = true;
   return { s, me: s.players[0].board, foe: s.players[1].board };

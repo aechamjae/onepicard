@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FACTIONS } from '../src/cards.js';
 import { REACTIONS } from '../src/attrs.js';
-import { reactionOf, hasKeyword, legalAttackTargets, applyAction, RULES } from '../src/engine.js';
+import { reactionOf, hasKeyword, legalAttackTargets, applyAction, makeCrew, RULES } from '../src/engine.js';
 import { board, attack, play, end, def } from './helpers.js';
 
 const reactions = (s) => s.events.filter((e) => e.type === 'reaction').map((e) => e.id);
@@ -334,15 +334,35 @@ test('등가교환으로 버린 재료는 재료 카드의 속성으로 닿는�
   assert.equal(foe[0].mark, 'steel');
 });
 
-test('망령으로 되살아나면 표식이 남고, 거인화하면 사라진다', () => {
-  def('t_titan2', {});
+test('망령으로 되살아나면 표식이 남고, 거인화하면 새 몸의 속성으로 바뀐다', () => {
+  def('t_titan2', { attr: 'ice' });
   const { s, me, foe } = board(['t_fire', 't_fire'], [def('t_ghost', { hp: 1, keywords: ['ghost'] }), def('t_titan', { hp: 1, keywords: ['titan'], titan: 't_titan2' })]);
   attack(s, me[0], foe[0]); attack(s, me[1], foe[1]);
   const [g, t] = s.players[1].board;
   assert.equal(g.hp, 1);
   assert.equal(g.mark, 'fire');
   assert.equal(t.defId, 't_titan2');
-  assert.equal(t.mark, null);
+  assert.equal(t.mark, 'ice');
+});
+
+test('선원은 자기 속성을 묻힌 채 나온다. 번개와 속성 없는 선원은 묻히지 않는다', () => {
+  for (const attr of ['fire', 'water', 'ice', 'grass', 'steel', 'bolt']) {
+    const { s } = board([], []);
+    play(s, `t_${attr}`);
+    assert.equal(s.players[0].board[0].mark, attr === 'bolt' ? null : attr);
+  }
+  const { s } = board([], []);
+  play(s, def('t_none', { attr: undefined }));
+  assert.equal(s.players[0].board[0].mark, null);
+});
+
+test('카드로 부른 선원도 자기 속성을 묻힌 채 나오고, 첫 공격에 바로 반응이 터진다', () => {
+  const { s, me } = board(['t_water'], []);
+  play(s, def('t_call', { attr: 'bolt', onPlay: (g) => g.summon('t_fire', 1) }));
+  assert.equal(s.players[0].board.find((c) => c.defId === 't_fire').mark, 'fire');
+  s.players[1].board = [makeCrew('t_fire')];
+  attack(s, me[0], s.players[1].board[0]);
+  assert.deepEqual(reactions(s), ['steam']);
 });
 
 test('상태이상을 없애면 표식도 사라진다', () => {

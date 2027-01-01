@@ -998,7 +998,7 @@ const TUT_STEPS = [
   { id: 'wait1', ...tutWait },
   { id: 'play2', ...tutPlay('fire'), title: '불 선원 내기', text: () => `바람이 2가 됐어요. ${ATTRS.fire.icon} 불 속성 ${tutName('fire')} 카드를 내 보세요.` },
   { id: 'mark', ...tutAttack('grass'), done: () => !busy && tutTarget()?.mark === 'grass', title: '표식 묻히기', text: () => `반짝이는 ${tutName('grass')} 선원을 누르고, 적 선원을 눌러 공격하세요.` },
-  { id: 'marked', side: true, el: () => crewEl(tut.target), title: '풀 표식이 묻었어요', text: () => `적에게 「${ATTRS.grass.icon} 묻음」이 붙었어요. 공격이 닿으면 내 카드의 속성이 표식으로 남아요. 표식은 다음 턴에도 남아 있어요.` },
+  { id: 'marked', side: true, el: () => crewEl(tut.target), title: '풀 표식이 묻었어요', text: () => `선원은 자기 속성을 묻힌 채 나와요. 이 적은 ${ATTRS[CARDS[tut.cast.target].attr].icon} 표식이었는데, 공격이 닿아 「${ATTRS.grass.icon} 묻음」으로 바뀌었어요. 표식은 다음 턴에도 남아 있어요.` },
   { id: 'end2', ...tutEnd, title: '턴 종료', text: '다음 턴에 불 선원으로 이 표식을 터뜨릴 거예요. 턴을 종료하세요.' },
   { id: 'wait2', ...tutWait },
   { id: 'blaze', ...tutAttack('fire'), done: () => !busy && !!tutTarget()?.burning, title: () => `${REACTIONS.blaze.name} 터뜨리기`, text: () => `이번에는 ${tutName('fire')} 선원으로 같은 적을 치세요. 선원을 고르면 터질 반응이 적 위에 미리 보여요.` },
