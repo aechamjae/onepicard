@@ -162,15 +162,15 @@ export const CARDS = {
     effect: (g, t) => { const c = g.foe.board.find((c) => c.uid === t); if (c) g.damageCrew(t, c.frozen ? 4 : 2); },
     ai: (me, foe) => strongest(foe.board.filter((c) => dmg(c.frozen ? 4 : 2, c) >= c.hp), value) || strongest(foe.board.filter((c) => c.frozen), value),
   },
-  sleddog: { name: '썰매개', attr: 'ice', tier: 'common', type: 'crew', cost: 2, atk: 3, hp: 1, art: '🐺', keywords: ['charge'], text: '' },
+  sleddog: { name: '썰매개', attr: 'ice', tier: 'common', type: 'crew', cost: 2, atk: 3, hp: 2, art: '🐺', keywords: ['charge'], text: '' },
   icetrap: {
     name: '얼음 덫', attr: 'ice', tier: 'common', type: 'tactic', cost: 2, art: '🪤', target: 'foeCrew',
-    text: '적 선원 하나에게 2 피해를 주고 얼린다.',
-    effect: (g, t) => { g.damageCrew(t, 2); g.freeze(t); },
+    text: '적 선원 하나에게 3 피해를 주고 얼린다.',
+    effect: (g, t) => { g.damageCrew(t, 3); g.freeze(t); },
     ai: (me, foe) => strongest(foe.board.filter((c) => c.atk >= 3), (c) => c.atk),
   },
   icefisher: {
-    name: '얼음 낚시꾼', attr: 'ice', tier: 'common', type: 'crew', cost: 3, atk: 2, hp: 2, art: '🎣',
+    name: '얼음 낚시꾼', attr: 'ice', tier: 'common', type: 'crew', cost: 3, atk: 2, hp: 3, art: '🎣',
     text: '등장: 카드 1장을 뽑는다.',
     onPlay: (g) => g.draw(1),
   },
@@ -233,7 +233,7 @@ export const CARDS = {
     ai: (me, foe) => strongest(foe.board.filter((c) => c.atk >= 3), (c) => c.atk),
   },
   herbalist: {
-    name: '약초 채집꾼', attr: 'grass', tier: 'common', type: 'crew', cost: 2, atk: 2, hp: 2, art: '🧑‍🌾',
+    name: '약초 채집꾼', attr: 'grass', tier: 'common', type: 'crew', cost: 2, atk: 2, hp: 3, art: '🧑‍🌾',
     text: '등장: 내 배의 선체를 2 회복한다.',
     onPlay: (g) => g.healShip(2),
   },
@@ -245,20 +245,20 @@ export const CARDS = {
     ai: (me) => me.board.length >= 2,
   },
   vine: {
-    name: '덩굴 그네꾼', attr: 'grass', tier: 'common', type: 'crew', cost: 3, atk: 2, hp: 3, art: '🌿', keywords: ['sneak'],
+    name: '덩굴 그네꾼', attr: 'grass', tier: 'common', type: 'crew', cost: 3, atk: 3, hp: 3, art: '🌿', keywords: ['sneak'],
     text: '등장: 무작위 적 선원에게 1 피해.',
     onPlay: (g) => { const t = g.randomFoeCrew(); if (t) g.damageCrew(t.uid, 1); },
   },
   cactus: { name: '선인장 문지기', attr: 'grass', tier: 'common', type: 'crew', cost: 3, atk: 1, hp: 5, art: '🌵', keywords: ['guard', 'thorns'], text: '' },
   feast: {
     name: '해적 만찬', attr: 'grass', tier: 'common', type: 'tactic', cost: 3, art: '🍗',
-    text: '아군 선원 모두 체력 +2. 내 배의 선체를 3 회복한다.',
-    effect: (g) => { g.buffAll(0, 2); g.healShip(3); },
+    text: '아군 선원 모두 체력 +2. 내 배의 선체를 4 회복한다.',
+    effect: (g) => { g.buffAll(0, 2); g.healShip(4); },
     ai: (me) => me.board.length >= 2 || me.hull <= RULES.startHull - 5,
   },
   gorilla: { name: '철주먹 고릴라', attr: 'grass', tier: 'common', type: 'crew', cost: 4, atk: 4, hp: 6, art: '🦍', text: '' },
   orangutan: {
-    name: '오랑우탄 장로', attr: 'grass', tier: 'common', type: 'crew', cost: 5, atk: 2, hp: 5, art: '🦧',
+    name: '오랑우탄 장로', attr: 'grass', tier: 'common', type: 'crew', cost: 5, atk: 3, hp: 6, art: '🦧',
     text: '등장: 꼬마 원숭이(1/1 돌격) 1마리를 부르고, 다른 아군 선원 모두 체력 +1.',
     onPlay: (g, self) => { g.summon('monkey', 1); g.buffAll(0, 1); g.buff(self.uid, 0, -1); },
   },
@@ -494,7 +494,7 @@ export const CARDS = {
 
   // ── 🐒 정글 원숭이 무리 ──
   donkeykong: {
-    name: '동키콩', attr: 'grass', tier: 'main', faction: 'monkey', type: 'crew', cost: 4, atk: 3, hp: 5, art: '🦍',
+    name: '동키콩', attr: 'grass', tier: 'main', faction: 'monkey', type: 'crew', cost: 4, atk: 4, hp: 5, art: '🦍',
     text: '가슴을 두드리는 정글의 장사. 등장: 다른 아군 선원 모두 공격력 +1.',
     onPlay: (g, self) => { g.buffAll(1, 0); g.buff(self.uid, -1, 0); },
   },

@@ -19,14 +19,14 @@ export const EFFECT = {
 // 전술의 효과 값. 기준: 고른 적 1 피해 1.5, 무작위 적 1 피해 1, 모든 적 1 피해 4, 카드 1장 2.5, 선체 회복 1당 0.7,
 // 아군 공격력 1.3, 체력 1, 바로 공격 3, 보호막 1, 얼리기·묶기 2.5, 불붙이기 2.5(모두에게 5), 모두 얼리기 6, 아군 모두는 2.5명으로 친다.
 // 계획의 첫 기준(모든 적 2.5, 카드 2)으로는 시즌1의 광역·뽑기 전술이 모두 −3 밑이라 올려 잡았다.
-const T = { aim: 1.5, rand: 1, all: 4, draw: 2.5, heal: 0.7, atk: 1.3, hp: 1, ready: 3, shield: 1, stun: 2.5, burn: 2.5, burnAll: 5, freezeAll: 6, team: 2.5 };
+const T = { aim: 1.5, rand: 1, all: 4, draw: 2.5, heal: 0.7, atk: 1.3, hp: 1, ready: 3, shield: 1, stun: 1.5, burn: 2.5, burnAll: 5, freezeAll: 6, team: 2.5 };
 Object.assign(EFFECT, {
   laundry: 2, icefisher: 2, thunderdrum: 1, stormship: 2.5, herbalist: 1, vine: 1, fireship: 3,
   firebomb: T.aim + T.burn, cannon: 3 * T.aim, volcano: 5, hotpot: T.all + T.burnAll,
   barrel: T.aim + T.draw, anchor: T.stun + T.draw, tsunami: 3 * T.all,
-  icicle: 4, icetrap: 2 * T.aim + T.stun, blizzard: T.all + T.freezeAll,
+  icicle: 4, icetrap: 3 * T.aim + T.stun, blizzard: T.all + T.freezeAll,
   boltarrow: 4 * T.rand, map: 2 * T.draw + 2 * T.heal, overclock: 2 * T.atk + T.ready,
-  bananapeel: T.aim + T.stun, drum: T.team * (T.atk + T.hp), feast: T.team * 2 * T.hp + 3 * T.heal,
+  bananapeel: T.aim + T.stun, drum: T.team * (T.atk + T.hp), feast: T.team * 2 * T.hp + 4 * T.heal,
   amulet: T.shield + 2 * T.hp, oil: T.atk + T.draw, supply: 3 * T.heal + T.draw, volley: 2 * T.all,
 });
 
