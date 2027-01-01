@@ -6,7 +6,7 @@ run('시작 화면', async ({ open, check, eq }) => {
   const pick = (id, text) => p.click(`#${id} button:has-text("${text}")`);
   await p.shot('01-start');
 
-  eq('제목', (await p.innerText('#start .title')).trim(), 'onepicard 시즌2');
+  eq('제목', (await p.innerText('#start .title')).trim(), '원피카 2');
   check('버전 3.0.0', (await p.innerText('.app-version')).includes('3.0.0'));
   const names = await p.locator('#faction-list .fname').allInnerTexts();
   const want = await p.evaluate(async () => Object.values((await import('./src/cards.js')).FACTIONS).map((f) => f.name));

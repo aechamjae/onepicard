@@ -38,6 +38,11 @@ for (const main of Object.keys(C).filter((id) => C[id].tier === 'main' && !id.st
 }`,
 };
 
+// 진짜 글꼴로 보려면 FONTS=폴더. 폴더에는 1.ttf(Jua), 2·3·4.ttf(Noto Sans KR 400·700·900)를 둔다.
+// 없으면 이 컴퓨터의 기본 글꼴로 나오니, 사람에게 보여 줄 스크린샷은 꼭 FONTS를 주고 찍는다.
+const FACES = [['Jua', 400], ['Noto Sans KR', 400], ['Noto Sans KR', 700], ['Noto Sans KR', 900]]
+  .map(([f, w], i) => `@font-face{font-family:'${f}';font-weight:${w};src:url(https://fonts.gstatic.com/${i + 1}.ttf)}`).join('');
+
 export const PHONE = { width: 844, height: 390 };
 export const SMALL = { width: 667, height: 375 };
 
@@ -61,7 +66,11 @@ export async function run(name, body) {
   const open = async ({ viewport = PHONE, storage = {}, seen = true, files = {} } = {}) => {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2 });
     ctx.setDefaultTimeout(6000);
-    await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+    await ctx.route(/fonts\.(googleapis|gstatic)\.com/, async (r) => {
+      const ttf = r.request().url().match(/\/(\d)\.ttf$/)?.[1];
+      if (ttf) return r.fulfill({ contentType: 'font/ttf', headers: { 'access-control-allow-origin': '*' }, body: await readFile(join(process.env.FONTS, `${ttf}.ttf`)) });
+      return r.fulfill({ contentType: 'text/css', body: process.env.FONTS ? FACES : '' });
+    });
     for (const [file, extra] of Object.entries(PAD)) {
       await ctx.route(new RegExp(`/season2/src/${file.replace('.', '\\.')}`), async (r) => {
         const res = await r.fetch();

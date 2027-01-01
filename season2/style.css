@@ -990,7 +990,7 @@ a.ghost { font-family: var(--display); border-radius: 999px; color: var(--ink); 
   .controls { gap: 3px; }
   .hud { padding-block: 2px; }
 }
-@media (orientation: landscape) and (min-width: 600px) and (max-width: 760px) {
+@media (orientation: landscape) and (min-width: 600px) and (max-width: 900px) {
   .pips { gap: 1px; }
   .pips i { transform: scale(.8); margin-inline: -1px; }
   .pips b { margin-left: 2px; }
