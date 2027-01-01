@@ -22,12 +22,12 @@ export const EFFECT = {
 const T = { aim: 1.5, rand: 1, all: 4, draw: 2.5, heal: 0.7, atk: 1.3, hp: 1, ready: 3, shield: 1, stun: 2.5, burn: 2.5, burnAll: 5, freezeAll: 6, team: 2.5 };
 Object.assign(EFFECT, {
   laundry: 2, icefisher: 2, thunderdrum: 1, stormship: 2.5, herbalist: 1, vine: 1, fireship: 3,
-  firebomb: T.aim + T.burn, cannon: 3 * T.aim, volcano: 7, hotpot: T.all + T.burnAll,
+  firebomb: T.aim + T.burn, cannon: 3 * T.aim, volcano: 5, hotpot: T.all + T.burnAll,
   barrel: T.aim + T.draw, anchor: T.stun + T.draw, tsunami: 3 * T.all,
   icicle: 4, icetrap: 2 * T.aim + T.stun, blizzard: T.all + T.freezeAll,
   boltarrow: 4 * T.rand, map: 2 * T.draw + 2 * T.heal, overclock: 2 * T.atk + T.ready,
   bananapeel: T.aim + T.stun, drum: T.team * (T.atk + T.hp), feast: T.team * 2 * T.hp + 3 * T.heal,
-  amulet: T.shield + T.draw, oil: T.atk + T.draw, supply: 3 * T.heal + T.draw, volley: 2 * T.all,
+  amulet: T.shield + 2 * T.hp, oil: T.atk + T.draw, supply: 3 * T.heal + T.draw, volley: 2 * T.all,
 });
 
 export function score(id) {
