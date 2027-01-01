@@ -263,7 +263,7 @@ export function makeCrew(defId, uid = uidSeq++) {
     submerged: (d.keywords || []).includes('submerge'),
     gained: [], // 카드 효과로 얻은 키워드
     lost: [], // 파쇄로 잃은 키워드
-    mark: null, // 묻은 속성(표식)
+    mark: d.attr && d.attr !== 'bolt' ? d.attr : null, // 묻은 속성(표식). 자기 속성을 묻힌 채 나온다. 번개는 표식을 남기지 않는다
     steamedTurn: 0, // 증기가 터진 턴. 그 턴에는 반격하지 못한다
   };
 }
