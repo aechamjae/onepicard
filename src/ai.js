@@ -349,12 +349,13 @@ function crewWorth(c) {
   let w = c.atk * 1.2 + c.hp * 0.8;
   if (hasKeyword(c, 'ghost') && !c.revived) w += c.atk * 1.2 + 0.8;
   if (c.shield) w += c.atk;
-  if (hasKeyword(c, 'awaken') && !c.awakened && c.hp > 1) w += 1;
+  if (hasKeyword(c, 'awaken') && !c.awakened && (c.hp > 1 || c.shield)) w += 1;
   if (hasKeyword(c, 'onepunch')) w += 3;
   if (d.onDeath) w += 2;
   if (d.onAllyDeath) w += 2;
   if (d.titan) w += 5; // 쓰러져도 거인이 되어 일어난다
   if (d.onTurnEnd) w += 3;
+  if (d.onKill) w += 2;
   if (hasKeyword(c, 'grow') && c.grown < RULES.growLimit) w += 2;
   if (c.burning) w -= 2.5; // 불이 꺼지지 않아 매 턴 체력이 깎인다
   return w;

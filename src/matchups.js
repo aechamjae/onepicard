@@ -21,8 +21,8 @@ export const MATCHUPS = {
    "mush": 0.38,
    "scout": 0.549,
    "alchemy": 0.526,
-   "hero": 0.589,
-   "royale": 0.574
+   "hero": 0.588,
+   "royale": 0.548
   },
   "red": {
    "stretch": 0.644,
@@ -41,8 +41,8 @@ export const MATCHUPS = {
    "mush": 0.442,
    "scout": 0.577,
    "alchemy": 0.413,
-   "hero": 0.601,
-   "royale": 0.418
+   "hero": 0.6,
+   "royale": 0.44
   },
   "deep": {
    "stretch": 0.447,
@@ -61,8 +61,8 @@ export const MATCHUPS = {
    "mush": 0.623,
    "scout": 0.31,
    "alchemy": 0.566,
-   "hero": 0.385,
-   "royale": 0.535
+   "hero": 0.364,
+   "royale": 0.538
   },
   "ghost": {
    "stretch": 0.383,
@@ -81,8 +81,8 @@ export const MATCHUPS = {
    "mush": 0.56,
    "scout": 0.636,
    "alchemy": 0.467,
-   "hero": 0.428,
-   "royale": 0.418
+   "hero": 0.4,
+   "royale": 0.384
   },
   "flame": {
    "stretch": 0.516,
@@ -101,8 +101,8 @@ export const MATCHUPS = {
    "mush": 0.483,
    "scout": 0.489,
    "alchemy": 0.685,
-   "hero": 0.422,
-   "royale": 0.429
+   "hero": 0.398,
+   "royale": 0.403
   },
   "monkey": {
    "stretch": 0.425,
@@ -121,8 +121,8 @@ export const MATCHUPS = {
    "mush": 0.381,
    "scout": 0.535,
    "alchemy": 0.353,
-   "hero": 0.54,
-   "royale": 0.594
+   "hero": 0.508,
+   "royale": 0.568
   },
   "clock": {
    "stretch": 0.565,
@@ -141,8 +141,8 @@ export const MATCHUPS = {
    "mush": 0.379,
    "scout": 0.506,
    "alchemy": 0.49,
-   "hero": 0.543,
-   "royale": 0.498
+   "hero": 0.526,
+   "royale": 0.519
   },
   "swords": {
    "stretch": 0.323,
@@ -161,8 +161,8 @@ export const MATCHUPS = {
    "mush": 0.547,
    "scout": 0.467,
    "alchemy": 0.417,
-   "hero": 0.557,
-   "royale": 0.593
+   "hero": 0.536,
+   "royale": 0.578
   },
   "guild": {
    "stretch": 0.636,
@@ -181,8 +181,8 @@ export const MATCHUPS = {
    "mush": 0.483,
    "scout": 0.524,
    "alchemy": 0.461,
-   "hero": 0.545,
-   "royale": 0.443
+   "hero": 0.536,
+   "royale": 0.455
   },
   "surgeon": {
    "stretch": 0.351,
@@ -201,8 +201,8 @@ export const MATCHUPS = {
    "mush": 0.37,
    "scout": 0.507,
    "alchemy": 0.489,
-   "hero": 0.572,
-   "royale": 0.363
+   "hero": 0.569,
+   "royale": 0.333
   },
   "merchant": {
    "stretch": 0.57,
@@ -221,8 +221,8 @@ export const MATCHUPS = {
    "mush": 0.537,
    "scout": 0.468,
    "alchemy": 0.411,
-   "hero": 0.539,
-   "royale": 0.529
+   "hero": 0.522,
+   "royale": 0.554
   },
   "frost": {
    "stretch": 0.576,
@@ -242,7 +242,7 @@ export const MATCHUPS = {
    "scout": 0.466,
    "alchemy": 0.675,
    "hero": 0.571,
-   "royale": 0.509
+   "royale": 0.502
   },
   "fruit": {
    "stretch": 0.404,
@@ -261,8 +261,8 @@ export const MATCHUPS = {
    "mush": 0.634,
    "scout": 0.473,
    "alchemy": 0.488,
-   "hero": 0.381,
-   "royale": 0.47
+   "hero": 0.399,
+   "royale": 0.461
   },
   "zoo": {
    "stretch": 0.54,
@@ -281,8 +281,8 @@ export const MATCHUPS = {
    "mush": 0.621,
    "scout": 0.502,
    "alchemy": 0.52,
-   "hero": 0.473,
-   "royale": 0.435
+   "hero": 0.454,
+   "royale": 0.411
   },
   "mush": {
    "stretch": 0.62,
@@ -301,8 +301,8 @@ export const MATCHUPS = {
    "zoo": 0.379,
    "scout": 0.542,
    "alchemy": 0.466,
-   "hero": 0.507,
-   "royale": 0.557
+   "hero": 0.505,
+   "royale": 0.558
   },
   "scout": {
    "stretch": 0.452,
@@ -321,8 +321,8 @@ export const MATCHUPS = {
    "zoo": 0.498,
    "mush": 0.459,
    "alchemy": 0.534,
-   "hero": 0.53,
-   "royale": 0.388
+   "hero": 0.531,
+   "royale": 0.396
   },
   "alchemy": {
    "stretch": 0.474,
@@ -341,48 +341,48 @@ export const MATCHUPS = {
    "zoo": 0.48,
    "mush": 0.534,
    "scout": 0.467,
-   "hero": 0.511,
-   "royale": 0.557
+   "hero": 0.515,
+   "royale": 0.534
   },
   "hero": {
-   "stretch": 0.411,
-   "red": 0.399,
-   "deep": 0.615,
-   "ghost": 0.573,
-   "flame": 0.579,
-   "monkey": 0.461,
-   "clock": 0.458,
-   "swords": 0.444,
-   "guild": 0.456,
-   "surgeon": 0.429,
-   "merchant": 0.462,
+   "stretch": 0.412,
+   "red": 0.4,
+   "deep": 0.636,
+   "ghost": 0.601,
+   "flame": 0.602,
+   "monkey": 0.492,
+   "clock": 0.475,
+   "swords": 0.465,
+   "guild": 0.465,
+   "surgeon": 0.432,
+   "merchant": 0.478,
    "frost": 0.43,
-   "fruit": 0.619,
-   "zoo": 0.527,
-   "mush": 0.493,
+   "fruit": 0.601,
+   "zoo": 0.547,
+   "mush": 0.495,
    "scout": 0.47,
-   "alchemy": 0.489,
-   "royale": 0.52
+   "alchemy": 0.486,
+   "royale": 0.518
   },
   "royale": {
-   "stretch": 0.426,
-   "red": 0.582,
-   "deep": 0.466,
-   "ghost": 0.582,
-   "flame": 0.572,
-   "monkey": 0.407,
-   "clock": 0.502,
-   "swords": 0.408,
-   "guild": 0.557,
-   "surgeon": 0.637,
-   "merchant": 0.471,
-   "frost": 0.491,
-   "fruit": 0.531,
-   "zoo": 0.565,
+   "stretch": 0.453,
+   "red": 0.561,
+   "deep": 0.463,
+   "ghost": 0.616,
+   "flame": 0.597,
+   "monkey": 0.433,
+   "clock": 0.482,
+   "swords": 0.423,
+   "guild": 0.546,
+   "surgeon": 0.668,
+   "merchant": 0.447,
+   "frost": 0.498,
+   "fruit": 0.54,
+   "zoo": 0.589,
    "mush": 0.443,
-   "scout": 0.613,
-   "alchemy": 0.444,
-   "hero": 0.48
+   "scout": 0.605,
+   "alchemy": 0.467,
+   "hero": 0.483
   }
  }
 };

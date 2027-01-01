@@ -279,6 +279,7 @@ function hurt(crew, n, blow = false, melt = false) {
   if (n <= 0 && !(blow && crew.shield)) return 0;
   if (crew.shield) {
     crew.shield = false; // 보호막이 대신 맞고 깨진다
+    rouse(crew, true);
     return 0;
   }
   const dealt = hasKeyword(crew, 'elastic') && !melt ? Math.max(0, n - 1) : n;
@@ -288,13 +289,14 @@ function hurt(crew, n, blow = false, melt = false) {
 }
 
 // 피해를 받고 살아남은 선원: 각성(한 번)과 기합(카드의 rage 횟수만큼)으로 공격력이 오른다. 일지는 removeDead에서 적는다.
-function rouse(crew) {
+// 보호막으로 막아 냈을 때(blocked)는 각성만 하고, 기합은 실제로 피해를 받아야 오른다.
+function rouse(crew, blocked = false) {
   let up = 0;
   if (hasKeyword(crew, 'awaken') && !crew.awakened) {
     crew.awakened = true;
     up += RULES.awakenAtk;
   }
-  if ((crew.raged || 0) < (CARDS[crew.defId].rage || 0)) {
+  if (!blocked && (crew.raged || 0) < (CARDS[crew.defId].rage || 0)) {
     crew.raged = (crew.raged || 0) + 1;
     up++;
   }
@@ -469,6 +471,14 @@ function effectApi(s, pi) {
       self.hp += prey.hp;
       self.maxHp += prey.hp;
       log(s, `🍖 「${CARDS[self.defId].name}」이(가) 「${CARDS[prey.defId].name}」을(를) 잡아먹고 ${self.atk}/${self.hp}이 되었다.`);
+    },
+    // 선원의 체력을 회복한다(최대 체력까지).
+    mend: (uid, n) => {
+      const f = findCrew(s, uid);
+      if (!f) return;
+      const before = f.crew.hp;
+      f.crew.hp = Math.min(f.crew.maxHp, before + n);
+      if (f.crew.hp > before) log(s, `💚 「${CARDS[f.crew.defId].name}」의 체력 ${f.crew.hp - before} 회복.`);
     },
     buff: (uid, atk, hp) => {
       const f = findCrew(s, uid);
@@ -730,6 +740,9 @@ export function applyAction(s, action) {
         if (side && hurt(side, 1)) log(s, `🤸 뻗은 팔이 「${CARDS[side.defId].name}」도 후려쳤다.`);
       }
       removeDead(s);
+      // 적을 쓰러뜨렸을 때 효과. 망령으로 되살아나거나 거인이 되면 쓰러뜨린 것으로 치지 않는다.
+      const { onKill } = CARDS[attacker.defId];
+      if (onKill && findCrew(s, attacker.uid) && !findCrew(s, defender.uid) && !CARDS[defender.defId].titan) onKill(effectApi(s, pi), attacker);
     }
     // 연타: 한 턴에 한 번 더 공격할 수 있다.
     if (hasKeyword(attacker, 'double') && !attacker.doubled && attacker.hp > 0) {

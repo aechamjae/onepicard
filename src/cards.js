@@ -29,7 +29,7 @@ export const KEYWORDS = {
   titan: { name: '거인화', desc: '처음 쓰러지면 카드에 적힌 거인이 되어 그 자리에서 다시 일어난다(쓰러진 것으로 치지 않는다).' },
   exchange: { name: '등가교환', desc: '낼 때 손패에서 재료 카드를 먼저, 없으면 가장 싼 카드 1장을 버리고 추가 효과를 낸다. 행운의 동전은 버리지 않는다. 버릴 카드가 없으면 추가 효과도 없다.' },
   material: { name: '재료', desc: '등가교환으로 버려지면 카드에 적힌 효과가 터진다.' },
-  awaken: { name: '각성', desc: '피해를 받고 살아남으면 한 번만 공격력 +2. 그 피해를 받은 싸움의 반격에는 더해지지 않는다.' },
+  awaken: { name: '각성', desc: '피해를 받고 살아남거나 보호막이 깨지면 한 번만 공격력 +2. 그 싸움의 반격에는 더해지지 않는다.' },
   onepunch: { name: '원펀치', desc: '공격해서 피해를 준 적 선원은 남은 체력과 상관없이 쓰러진다. 보호막은 뚫지 못하고, 망령과 거인화는 다시 일어난다.' },
   evolve: { name: '진화', desc: '이번 판에 같은 이름의 카드를 손에서 낸 적이 있으면, 카드에 적힌 진화한 모습으로 나온다.' },
   spore: { name: '포자', desc: '쓰러지면 적 갑판에 포자(0/1, 공격 불가)를 심는다. 포자는 첫 턴엔 자리만 차지하고, 두 번째로 주인의 턴이 끝날 때 그 배에 1 피해를 주고 시든다. 한 갑판에 3개까지. 갑판이 가득 차도 선원을 낼 수 있고, 그때 포자 하나를 밟아 없애며 그 선원이 1 피해를 받는다.' },
@@ -1033,7 +1033,7 @@ export const CARDS = {
     text: '등장: 무작위 다른 아군 선원에게 보호막을 씌운다. 카드 1장을 뽑는다.',
     onPlay: (g, self) => { const a = g.randomAllyCrew(self.uid); if (a) g.shield(a.uid); g.draw(1); },
   },
-  metalbat: { name: '금속 배트', type: 'crew', cost: 4, atk: 3, hp: 5, art: '🏏', keywords: ['awaken'], rage: 3, text: '기합: 피해를 받고 살아남을 때마다 공격력 +1(최대 3번).' },
+  metalbat: { name: '금속 배트', type: 'crew', cost: 4, atk: 3, hp: 5, art: '🏏', keywords: ['awaken'], rage: 2, text: '기합: 피해를 받고 살아남을 때마다 공격력 +1(최대 2번).' },
   genos: {
     name: '제노스', type: 'crew', cost: 4, atk: 3, hp: 5, art: '🦿', keywords: ['awaken'],
     text: '등장: 소각포로 적 선원 모두에게 1 피해.',
@@ -1064,8 +1064,8 @@ export const CARDS = {
 
   // ── 클래시 로얄 ──
   goblin: { name: '고블린', type: 'crew', cost: 1, atk: 2, hp: 1, art: '🧌', keywords: ['charge'], text: '' },
-  knight: { name: '기사', type: 'crew', cost: 3, atk: 3, hp: 4, art: '🗡️', keywords: ['evolve'], evolve: 'evoknight', text: '진화: 진화 기사(4/6).' },
-  evoknight: { name: '진화 기사', type: 'crew', cost: 3, atk: 4, hp: 6, art: '⚜️', token: true, text: '' },
+  knight: { name: '기사', type: 'crew', cost: 3, atk: 3, hp: 4, art: '🗡️', keywords: ['evolve'], evolve: 'evoknight', text: '진화: 진화 기사(4/5).' },
+  evoknight: { name: '진화 기사', type: 'crew', cost: 3, atk: 4, hp: 5, art: '⚜️', token: true, text: '' },
   archer: {
     name: '아처', type: 'crew', cost: 3, atk: 2, hp: 2, art: '🏹', keywords: ['evolve'], evolve: 'evoarcher',
     text: '등장: 아처(2/2) 1명이 함께 나온다. 진화: 진화 아처(3/3).',
@@ -1110,7 +1110,12 @@ export const CARDS = {
     text: '등장: 하늘에서 뛰어내려 적 선원 모두에게 2 피해.',
     onPlay: (g) => g.damageAllFoes(2),
   },
-  pekka: { name: '페카', type: 'crew', cost: 7, atk: 7, hp: 7, art: '😈', text: '' },
+  pekka: { name: '페카', type: 'crew', cost: 7, atk: 7, hp: 7, art: '😈', keywords: ['evolve'], evolve: 'evopekka', text: '진화: 진화 페카(7/8).' },
+  evopekka: {
+    name: '진화 페카', type: 'crew', cost: 7, atk: 7, hp: 8, art: '👿', token: true,
+    text: '공격해서 적 선원을 쓰러뜨릴 때마다 체력을 3 회복한다.',
+    onKill: (g, self) => g.mend(self.uid, 3),
+  },
   royalgolem: {
     name: '골렘', type: 'crew', cost: 8, atk: 6, hp: 8, art: '🪨',
     text: '유언: 골렘 조각(2/2) 2개로 쪼개진다.',
@@ -1137,7 +1142,7 @@ export const CARDS = {
 // 토큰(불려 나오는 카드)이 어느 해적단 것인지. 도감과 CARDS.md가 함께 쓴다.
 export const TOKEN_HOME = {
   spirit: 'ghost', monkey: 'monkey', spore: 'mush', bunny: 'zoo', blueberry: 'fruit', colossal: 'scout', attacktitan: 'scout', stonewall: 'alchemy',
-  evoknight: 'royale', archermate: 'royale', evoarcher: 'royale', skeleton: 'royale', evomusketeer: 'royale', golemite: 'royale',
+  evoknight: 'royale', archermate: 'royale', evoarcher: 'royale', skeleton: 'royale', evomusketeer: 'royale', evopekka: 'royale', golemite: 'royale',
 };
 
 // 공용 카드: 여러 해적단이 함께 쓰는 카드. 덱마다 공용 카드는 5장, 나머지 25장은 그 해적단 고유 카드로 채운다.
@@ -1352,6 +1357,6 @@ export const FACTIONS = {
       text: '손패에서 가장 비싼 카드 1장을 덱 맨 아래에 넣고 카드 1장을 뽑는다. 행운의 동전은 넣지 않는다.',
       effect: (g) => g.cycle(),
     },
-    deck: { goblin: 2, knight: 3, archer: 3, skeletonarmy: 2, demolisher: 2, musketeer: 2, valkyrie: 2, hogrider: 2, megaknight: 1, pekka: 1, royalgolem: 1, thelog: 1, fireball: 1, goblinbarrel: 2, cannon: 1, supply: 1, veteran: 1, carpenter: 1, lookout: 1 },
+    deck: { goblin: 2, knight: 3, archer: 3, skeletonarmy: 1, demolisher: 2, musketeer: 2, valkyrie: 2, hogrider: 2, megaknight: 1, pekka: 2, thelog: 1, fireball: 1, goblinbarrel: 2, cannon: 1, supply: 1, veteran: 1, carpenter: 1, lookout: 1, royalgolem: 1 },
   },
 };
