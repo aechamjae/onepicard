@@ -279,7 +279,7 @@ function hurt(crew, n, blow = false, melt = false) {
   if (n <= 0 && !(blow && crew.shield)) return 0;
   if (crew.shield) {
     crew.shield = false; // 보호막이 대신 맞고 깨진다
-    rouse(crew, true);
+    rouse(crew);
     return 0;
   }
   const dealt = hasKeyword(crew, 'elastic') && !melt ? Math.max(0, n - 1) : n;
@@ -288,15 +288,14 @@ function hurt(crew, n, blow = false, melt = false) {
   return dealt;
 }
 
-// 피해를 받고 살아남은 선원: 각성(한 번)과 기합(카드의 rage 횟수만큼)으로 공격력이 오른다. 일지는 removeDead에서 적는다.
-// 보호막으로 막아 냈을 때(blocked)는 각성만 하고, 기합은 실제로 피해를 받아야 오른다.
-function rouse(crew, blocked = false) {
+// 피해를 받고 살아남거나 보호막이 깨진 선원: 각성(한 번)과 기합(카드의 rage 횟수만큼)으로 공격력이 오른다. 일지는 removeDead에서 적는다.
+function rouse(crew) {
   let up = 0;
   if (hasKeyword(crew, 'awaken') && !crew.awakened) {
     crew.awakened = true;
     up += RULES.awakenAtk;
   }
-  if (!blocked && (crew.raged || 0) < (CARDS[crew.defId].rage || 0)) {
+  if ((crew.raged || 0) < (CARDS[crew.defId].rage || 0)) {
     crew.raged = (crew.raged || 0) + 1;
     up++;
   }

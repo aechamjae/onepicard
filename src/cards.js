@@ -1033,7 +1033,7 @@ export const CARDS = {
     text: '등장: 무작위 다른 아군 선원에게 보호막을 씌운다. 카드 1장을 뽑는다.',
     onPlay: (g, self) => { const a = g.randomAllyCrew(self.uid); if (a) g.shield(a.uid); g.draw(1); },
   },
-  metalbat: { name: '금속 배트', type: 'crew', cost: 4, atk: 3, hp: 5, art: '🏏', keywords: ['awaken'], rage: 2, text: '기합: 피해를 받고 살아남을 때마다 공격력 +1(최대 2번).' },
+  metalbat: { name: '금속 배트', type: 'crew', cost: 4, atk: 3, hp: 5, art: '🏏', keywords: ['awaken'], rage: 2, text: '기합: 피해를 받고 살아남거나 보호막이 깨질 때마다 공격력 +1(최대 2번).' },
   genos: {
     name: '제노스', type: 'crew', cost: 4, atk: 3, hp: 5, art: '🦿', keywords: ['awaken'],
     text: '등장: 소각포로 적 선원 모두에게 1 피해.',

@@ -2,7 +2,7 @@
 // 견문색 AI끼리 해적단 쌍마다 2000판(선후공 번갈아)을 붙인 결과. rate[a][b] = a가 b를 이긴 비율.
 export const MATCHUPS = {
  "games": 2000,
- "date": "2026-12-31",
+ "date": "2027-01-01",
  "rate": {
   "stretch": {
    "red": 0.356,
@@ -21,7 +21,7 @@ export const MATCHUPS = {
    "mush": 0.38,
    "scout": 0.549,
    "alchemy": 0.526,
-   "hero": 0.588,
+   "hero": 0.543,
    "royale": 0.548
   },
   "red": {
@@ -41,7 +41,7 @@ export const MATCHUPS = {
    "mush": 0.442,
    "scout": 0.577,
    "alchemy": 0.413,
-   "hero": 0.6,
+   "hero": 0.587,
    "royale": 0.44
   },
   "deep": {
@@ -61,7 +61,7 @@ export const MATCHUPS = {
    "mush": 0.623,
    "scout": 0.31,
    "alchemy": 0.566,
-   "hero": 0.364,
+   "hero": 0.376,
    "royale": 0.538
   },
   "ghost": {
@@ -81,7 +81,7 @@ export const MATCHUPS = {
    "mush": 0.56,
    "scout": 0.636,
    "alchemy": 0.467,
-   "hero": 0.4,
+   "hero": 0.411,
    "royale": 0.384
   },
   "flame": {
@@ -101,7 +101,7 @@ export const MATCHUPS = {
    "mush": 0.483,
    "scout": 0.489,
    "alchemy": 0.685,
-   "hero": 0.398,
+   "hero": 0.409,
    "royale": 0.403
   },
   "monkey": {
@@ -121,7 +121,7 @@ export const MATCHUPS = {
    "mush": 0.381,
    "scout": 0.535,
    "alchemy": 0.353,
-   "hero": 0.508,
+   "hero": 0.526,
    "royale": 0.568
   },
   "clock": {
@@ -141,7 +141,7 @@ export const MATCHUPS = {
    "mush": 0.379,
    "scout": 0.506,
    "alchemy": 0.49,
-   "hero": 0.526,
+   "hero": 0.516,
    "royale": 0.519
   },
   "swords": {
@@ -161,7 +161,7 @@ export const MATCHUPS = {
    "mush": 0.547,
    "scout": 0.467,
    "alchemy": 0.417,
-   "hero": 0.536,
+   "hero": 0.552,
    "royale": 0.578
   },
   "guild": {
@@ -181,7 +181,7 @@ export const MATCHUPS = {
    "mush": 0.483,
    "scout": 0.524,
    "alchemy": 0.461,
-   "hero": 0.536,
+   "hero": 0.527,
    "royale": 0.455
   },
   "surgeon": {
@@ -201,7 +201,7 @@ export const MATCHUPS = {
    "mush": 0.37,
    "scout": 0.507,
    "alchemy": 0.489,
-   "hero": 0.569,
+   "hero": 0.575,
    "royale": 0.333
   },
   "merchant": {
@@ -221,7 +221,7 @@ export const MATCHUPS = {
    "mush": 0.537,
    "scout": 0.468,
    "alchemy": 0.411,
-   "hero": 0.522,
+   "hero": 0.541,
    "royale": 0.554
   },
   "frost": {
@@ -241,7 +241,7 @@ export const MATCHUPS = {
    "mush": 0.716,
    "scout": 0.466,
    "alchemy": 0.675,
-   "hero": 0.571,
+   "hero": 0.566,
    "royale": 0.502
   },
   "fruit": {
@@ -261,7 +261,7 @@ export const MATCHUPS = {
    "mush": 0.634,
    "scout": 0.473,
    "alchemy": 0.488,
-   "hero": 0.399,
+   "hero": 0.367,
    "royale": 0.461
   },
   "zoo": {
@@ -281,7 +281,7 @@ export const MATCHUPS = {
    "mush": 0.621,
    "scout": 0.502,
    "alchemy": 0.52,
-   "hero": 0.454,
+   "hero": 0.458,
    "royale": 0.411
   },
   "mush": {
@@ -301,7 +301,7 @@ export const MATCHUPS = {
    "zoo": 0.379,
    "scout": 0.542,
    "alchemy": 0.466,
-   "hero": 0.505,
+   "hero": 0.532,
    "royale": 0.558
   },
   "scout": {
@@ -321,7 +321,7 @@ export const MATCHUPS = {
    "zoo": 0.498,
    "mush": 0.459,
    "alchemy": 0.534,
-   "hero": 0.531,
+   "hero": 0.507,
    "royale": 0.396
   },
   "alchemy": {
@@ -341,28 +341,28 @@ export const MATCHUPS = {
    "zoo": 0.48,
    "mush": 0.534,
    "scout": 0.467,
-   "hero": 0.515,
+   "hero": 0.5,
    "royale": 0.534
   },
   "hero": {
-   "stretch": 0.412,
-   "red": 0.4,
-   "deep": 0.636,
-   "ghost": 0.601,
-   "flame": 0.602,
-   "monkey": 0.492,
-   "clock": 0.475,
-   "swords": 0.465,
-   "guild": 0.465,
-   "surgeon": 0.432,
-   "merchant": 0.478,
-   "frost": 0.43,
-   "fruit": 0.601,
-   "zoo": 0.547,
-   "mush": 0.495,
-   "scout": 0.47,
-   "alchemy": 0.486,
-   "royale": 0.518
+   "stretch": 0.457,
+   "red": 0.413,
+   "deep": 0.624,
+   "ghost": 0.589,
+   "flame": 0.592,
+   "monkey": 0.474,
+   "clock": 0.484,
+   "swords": 0.449,
+   "guild": 0.474,
+   "surgeon": 0.426,
+   "merchant": 0.459,
+   "frost": 0.435,
+   "fruit": 0.634,
+   "zoo": 0.543,
+   "mush": 0.468,
+   "scout": 0.493,
+   "alchemy": 0.5,
+   "royale": 0.515
   },
   "royale": {
    "stretch": 0.453,
@@ -382,7 +382,7 @@ export const MATCHUPS = {
    "mush": 0.443,
    "scout": 0.605,
    "alchemy": 0.467,
-   "hero": 0.483
+   "hero": 0.485
   }
  }
 };
